@@ -253,6 +253,7 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
     --accent:${accent || '#22D3EE'};
     --ink:#070A0E; --panel:#0B1014; --hair:#1A232C; --hair-2:#26323D;
     --fg:#E9EFF6; --dim:#7A8894; --dim-2:#4E5B66;
+    --ease:cubic-bezier(.22,.61,.36,1);
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -261,6 +262,32 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
        -webkit-font-smoothing:antialiased}
   ::selection{background:var(--accent);color:var(--ink)}
   a{color:inherit}
+
+  /* 跨页过渡：换关不再硬切 */
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){
+    animation-duration:.42s; animation-timing-function:var(--ease)}
+  ::view-transition-old(root){animation-name:vt-out}
+  ::view-transition-new(root){animation-name:vt-in}
+  @keyframes vt-out{to{opacity:0;transform:scale(.985)}}
+  @keyframes vt-in{from{opacity:0;transform:scale(1.012)}}
+  .stage{view-transition-name:stage-art}
+  h1{view-transition-name:page-title}
+
+  /* 入场节奏 */
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:no-preference){
+    .top{animation:rise .4s var(--ease) both}
+    .card>*{animation:rise .5s var(--ease) both}
+    .card>*:nth-child(1){animation-delay:.08s}
+    .card>*:nth-child(2){animation-delay:.13s}
+    .card>*:nth-child(3){animation-delay:.18s}
+    .card>*:nth-child(4){animation-delay:.23s}
+    .card>*:nth-child(5){animation-delay:.28s}
+    .card>*:nth-child(6){animation-delay:.33s}
+    .card>*:nth-child(n+7){animation-delay:.38s}
+    .shout{animation:rise .6s var(--ease) .1s both}
+  }
 
   .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
 
@@ -330,13 +357,18 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   /* 操作按钮组 */
   .acts{display:flex; flex-wrap:wrap; width:max-content; max-width:100%; gap:1px;
        margin:14px 0 0;background:var(--hair);border:1px solid var(--hair)}
-  .acts a{height:46px;display:grid;place-items:center;text-decoration:none;
+  .acts a{position:relative;height:46px;display:grid;place-items:center;text-decoration:none;
        flex:1 1 auto;min-width:148px;padding:0 20px;
        background:var(--panel);font-size:12px;letter-spacing:.08em;color:var(--dim);
-       transition:color .18s,background .18s}
+       transition:color .2s var(--ease),background .2s var(--ease)}
+  .acts a::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;
+       background:var(--accent);transform:scaleX(0);transform-origin:50% 50%;
+       transition:transform .28s var(--ease)}
   .acts a:hover{color:var(--fg);background:#111821}
+  .acts a:hover::after{transform:scaleX(1)}
   .acts a:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
-  .acts.tight{margin-top:22px}
+  .acts a:active{background:#0E141C}
+  .acts.tight{margin-top:24px}
 
   @media(max-width:900px){
     .shell{grid-template-columns:1fr}
@@ -355,6 +387,28 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
     ${body}
   </div>
 </div>
+<script>
+  // 悬停预取 + 老浏览器淡出兜底（无跨页过渡时）
+  document.querySelectorAll('a[href^="/"]').forEach(function (a) {
+    a.addEventListener('mouseenter', function () {
+      if (a.dataset.pf) return;
+      a.dataset.pf = '1';
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.href = a.href;
+      document.head.appendChild(l);
+    });
+  });
+  var hasVT = window.CSS && CSS.supports && CSS.supports('view-transition-name:none');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || hasVT || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+    if (a.origin !== location.origin) return;
+    e.preventDefault();
+    document.documentElement.style.transition = 'opacity .14s ease';
+    document.documentElement.style.opacity = '0';
+    setTimeout(function () { location.href = a.href; }, 130);
+  });
+</script>
 </body></html>`;
 
 /* ------------------------------------------------------------------ *

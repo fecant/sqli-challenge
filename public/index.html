@@ -14,6 +14,7 @@
     --fg:#E9EFF6;
     --dim:#7A8894;
     --dim-2:#4E5B66;
+    --ease:cubic-bezier(.22,.61,.36,1);
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -29,6 +30,41 @@
   ::selection{background:var(--accent);color:var(--ink);}
   a{color:inherit;}
 
+  /* ---------- 跨页过渡（Chromium 126+） ---------- */
+  @view-transition{navigation:auto;}
+  ::view-transition-old(root),::view-transition-new(root){
+    animation-duration:.42s; animation-timing-function:var(--ease);
+  }
+  ::view-transition-old(root){animation-name:vt-out;}
+  ::view-transition-new(root){animation-name:vt-in;}
+  @keyframes vt-out{to{opacity:0; transform:scale(.985);}}
+  @keyframes vt-in{from{opacity:0; transform:scale(1.012);}}
+  .art{view-transition-name:stage-art;}
+  h1{view-transition-name:level-title;}
+
+  /* ---------- 入场 ---------- */
+  @keyframes rise{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:none;}}
+  @keyframes slide-in{from{opacity:0; transform:translateX(-10px);} to{opacity:1; transform:none;}}
+  @keyframes kenburns{from{transform:scale(1.01);} to{transform:scale(1.07);}}
+  @media (prefers-reduced-motion:no-preference){
+    .art{animation:kenburns 28s var(--ease) both;}
+    .kicker{animation:rise .52s var(--ease) .06s both;}
+    h1{animation:rise .62s var(--ease) .12s both;}
+    .lede{animation:rise .58s var(--ease) .22s both;}
+    .meta-row{animation:rise .58s var(--ease) .3s both;}
+    .rl{animation:slide-in .46s var(--ease) both;}
+    .rl:nth-of-type(1){animation-delay:.04s;}
+    .rl:nth-of-type(2){animation-delay:.09s;}
+    .rl:nth-of-type(3){animation-delay:.14s;}
+    .rl:nth-of-type(4){animation-delay:.19s;}
+    .panel-head{animation:rise .5s var(--ease) .16s both;}
+    .field:nth-of-type(1){animation:rise .5s var(--ease) .24s both;}
+    .field:nth-of-type(2){animation:rise .5s var(--ease) .3s both;}
+    .submit{animation:rise .5s var(--ease) .36s both;}
+    .acts{animation:rise .5s var(--ease) .42s both;}
+    .foot{animation:rise .5s var(--ease) .48s both;}
+  }
+
   /* ---------- 左侧关卡竖排 ---------- */
   .rail{
     display:flex; flex-direction:column;
@@ -39,7 +75,6 @@
     height:88px; display:grid; place-items:center;
     border-bottom:1px solid var(--hair);
     font-size:20px; font-weight:900; color:var(--dim-2);
-    letter-spacing:0;
   }
   .rl{
     position:relative;
@@ -48,14 +83,24 @@
     text-decoration:none;
     border-bottom:1px solid var(--hair);
     color:var(--dim-2);
-    transition:color .18s ease, background .18s ease;
+    transition:color .22s var(--ease), background .22s var(--ease);
   }
-  .rl-n{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:17px; font-weight:600; letter-spacing:.04em;}
+  .rl-n{
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:17px; font-weight:600; letter-spacing:.04em;
+    transition:transform .26s var(--ease);
+  }
   .rl-d{font-size:9px; letter-spacing:.16em;}
   .rl:hover{color:var(--fg); background:#0B1014;}
+  .rl:hover .rl-n{transform:translateY(-1px);}
   .rl.on{color:var(--accent); background:#0B1014;}
   .rl.on::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent);
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:var(--accent);
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .rl.on::before{animation:bar-in .4s var(--ease) both;}
+    @keyframes bar-in{from{transform:scaleY(.2); opacity:.2;} to{transform:scaleY(1); opacity:1;}}
   }
   .rail-foot{
     margin-top:auto; padding:14px 0; text-align:center;
@@ -68,19 +113,24 @@
   .stage{
     position:relative;
     min-height:100vh;
-    background:#05080B url("assets/hero-login.jpg?v=20261202") center/cover no-repeat;
     display:flex; flex-direction:column; justify-content:flex-end;
     padding:56px 56px 52px;
     overflow:hidden;
+    background:#05080B;
   }
-  .stage::before{
-    content:""; position:absolute; inset:0;
+  .art{
+    position:absolute; inset:0; z-index:0;
+    background:url("assets/hero-login.jpg?v=20261202") center/cover no-repeat;
+    will-change:transform;
+  }
+  .stage::after{
+    content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
     background:
       linear-gradient(180deg, rgba(7,10,14,.42) 0%, rgba(7,10,14,0) 30%),
       linear-gradient(0deg, rgba(7,10,14,.99) 0%, rgba(7,10,14,.86) 22%, rgba(7,10,14,.35) 46%, rgba(7,10,14,0) 72%),
       linear-gradient(90deg, rgba(7,10,14,.35) 0%, rgba(7,10,14,0) 45%);
   }
-  .stage-body{position:relative; max-width:640px;}
+  .stage-body{position:relative; z-index:2; max-width:640px;}
   .kicker{
     display:flex; align-items:center; gap:12px;
     margin:0 0 22px;
@@ -91,7 +141,6 @@
   h1{
     margin:0;
     font-size:clamp(34px, 4.2vw, 66px);
-    text-wrap:balance;
     line-height:.94;
     font-weight:900;
     letter-spacing:-.035em;
@@ -135,30 +184,44 @@
     font-size:10px; letter-spacing:.16em; color:var(--accent);
   }
   form{margin:0; padding-top:54px; display:flex; flex-direction:column;}
-  .field{margin:34px 0 0;}
+  .field{position:relative; margin:34px 0 0;}
+  .field:first-of-type{margin-top:0;}
   .field label{
     display:block; margin-bottom:10px;
     font-family:ui-monospace,Menlo,Consolas,monospace;
     font-size:10px; letter-spacing:.2em; color:var(--dim-2);
+    transition:color .22s var(--ease);
   }
   .field input{
     width:100%; height:44px; padding:0;
     background:transparent; border:0; border-bottom:1px solid var(--hair-2);
     color:var(--fg); font-size:16px; font-family:inherit;
     outline:none; border-radius:0;
-    transition:border-color .18s ease;
+    transition:border-color .22s var(--ease);
   }
   .field input::placeholder{color:#39454F;}
-  .field input:focus{border-bottom-color:var(--accent);}
+  .field:focus-within label{color:var(--accent);}
+  .field::after{
+    content:""; position:absolute; left:0; bottom:0; height:2px; width:100%;
+    background:var(--accent);
+    transform:scaleX(0); transform-origin:0 50%;
+    transition:transform .32s var(--ease);
+  }
+  .field:focus-within::after{transform:scaleX(1);}
+
   .submit{
     margin:40px 0 0; height:54px; width:100%;
     border:0; border-radius:0; cursor:pointer;
     background:var(--accent); color:var(--ink);
     font-family:inherit; font-size:14px; font-weight:800; letter-spacing:.3em;
-    transition:filter .18s ease;
+    transition:transform .2s var(--ease), box-shadow .3s var(--ease), filter .2s var(--ease);
   }
-  .submit:hover{filter:brightness(1.1);}
-  .submit:active{filter:brightness(.94);}
+  .submit:hover{
+    filter:brightness(1.06);
+    transform:translateY(-2px);
+    box-shadow:0 14px 34px -16px var(--accent);
+  }
+  .submit:active{transform:translateY(0); filter:brightness(.95); box-shadow:none;}
 
   .acts{
     display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
@@ -166,19 +229,32 @@
     border:1px solid var(--hair);
   }
   .acts a{
-    height:46px; display:grid; place-items:center;
+    position:relative; height:46px; display:grid; place-items:center;
     background:var(--panel); text-decoration:none;
     font-size:12px; letter-spacing:.08em; color:var(--dim);
-    transition:color .18s ease, background .18s ease;
+    transition:color .2s var(--ease), background .2s var(--ease);
+  }
+  .acts a::after{
+    content:""; position:absolute; left:14px; right:14px; bottom:0; height:1px;
+    background:var(--accent);
+    transform:scaleX(0); transform-origin:50% 50%;
+    transition:transform .28s var(--ease);
   }
   .acts a:hover{color:var(--fg); background:#111821;}
+  .acts a:hover::after{transform:scaleX(1);}
   .acts a:focus-visible{outline:1px solid var(--accent); outline-offset:-2px;}
+  .acts a:active{background:#0E141C;}
 
   .foot{
-    margin:auto 0 0; padding-top:20px; border-top:1px solid var(--hair);
+    margin:44px 0 0; padding-top:20px; border-top:1px solid var(--hair);
     font-size:11px; line-height:1.95; color:#6C7A86;
   }
   .foot em{display:block; font-style:normal; color:#9AA8B5; margin-bottom:6px;}
+
+  /* 不支持跨页过渡的浏览器：点击后先淡出再跳 */
+  html.leaving .stage-body,
+  html.leaving .panel,
+  html.leaving .rail{opacity:0; transform:translateY(-6px); transition:opacity .14s ease, transform .14s ease;}
 
   /* ---------- 窄屏 ---------- */
   @media (max-width:1080px){
@@ -192,17 +268,17 @@
     .rail{flex-direction:row; border-right:0; border-bottom:1px solid var(--hair);}
     .rail-mark,.rail-foot{display:none;}
     .rl{flex:1 1 0; height:60px; border-bottom:0; border-right:1px solid var(--hair);}
-    .rl:last-child{border-right:0;}
+    .rl:last-of-type{border-right:0;}
     .rl.on::before{left:0; right:0; top:auto; bottom:0; width:auto; height:2px;}
     .stage{min-height:54vh; padding:30px 22px 34px;}
-    .stage::before{background:linear-gradient(0deg,rgba(7,10,14,.96) 0%,rgba(7,10,14,.55) 34%,rgba(7,10,14,0) 68%);}
+    .stage::after{background:linear-gradient(0deg,rgba(7,10,14,.97) 0%,rgba(7,10,14,.6) 34%,rgba(7,10,14,0) 70%);}
     h1{font-size:clamp(28px,7.8vw,40px); overflow-wrap:anywhere;}
     .lede{font-size:14px;}
     .panel{border-left:0; border-top:1px solid var(--hair); padding:34px 22px 30px;}
-    .panel-foot-desktop{display:none;}
   }
   @media (prefers-reduced-motion:reduce){
-    *{transition:none !important; animation:none !important;}
+    *{animation:none !important; transition:none !important;}
+    .art{transform:none !important;}
   }
 </style>
 </head>
@@ -210,6 +286,7 @@
   <!--TABS-->
 
   <section class="stage">
+    <div class="art"></div>
     <div class="stage-body">
       <p class="kicker">神隐の最終兵器 · <!--DIFF--></p>
       <h1><!--NAME--></h1>
@@ -258,7 +335,6 @@
   <script>
     // 传输层：异或 + base64，带 v2: 标记。
     // 网关会先解 base64 再匹配关键词，所以光 base64 不够；异或之后它解出来是乱码。
-    // 注入本身完全不变，只是 HTTP 层看不见明文。
     var TX_KEY = 'shen7yin';
     var toWire = function (s) {
       var b = new TextEncoder().encode(s);
@@ -273,6 +349,28 @@
       location.href = '/check?lv=' + encodeURIComponent(lvEl.value)
                     + '&username=' + encodeURIComponent(toWire(u))
                     + '&password=' + encodeURIComponent(toWire(p));
+    });
+
+    // 悬停预取：光标还停在关卡上，下一页已经开始下载
+    document.querySelectorAll('a[href^="/"]').forEach(function (a) {
+      a.addEventListener('mouseenter', function () {
+        if (a.dataset.pf) return;
+        a.dataset.pf = '1';
+        var l = document.createElement('link');
+        l.rel = 'prefetch'; l.href = a.href;
+        document.head.appendChild(l);
+      });
+    });
+
+    // 老浏览器没有跨页过渡：先淡出 130ms 再走，避免硬切
+    var hasVT = window.CSS && CSS.supports && CSS.supports('view-transition-name:none');
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || hasVT || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+      if (a.origin !== location.origin) return;
+      e.preventDefault();
+      document.documentElement.classList.add('leaving');
+      setTimeout(function () { location.href = a.href; }, 130);
     });
   </script>
 </body>
