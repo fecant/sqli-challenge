@@ -249,58 +249,113 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡 · ${title}</title>
 <style>
-  :root{--accent:${accent || '#22D3EE'}}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;justify-content:flex-end;
-       padding:36px 64px;background:#0B1118 url("/assets/${bg || 'hero-result.jpg'}") ${bg ? 'center' : 'right center'}/cover no-repeat fixed;
-       font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#EAF2FA}
-  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-       background:linear-gradient(90deg,rgba(11,17,24,.10) 0%,rgba(11,17,24,.45) 55%,rgba(11,17,24,.80) 100%)}
-  .card{position:relative;z-index:1;width:560px;padding:38px 40px;margin:auto 0;
-       background:rgba(11,17,24,.78);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
-       border:1px solid #3B4D62;border-radius:20px;box-shadow:0 28px 70px rgba(0,0,0,.6)}
-  .pill{display:inline-block;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:600;
-       letter-spacing:1px;background:#0F2E24;color:#34D399;border:1px solid #1E5B47}
-  h1{font-size:34px;margin:16px 0 6px}
-  hr{border:0;border-top:1px solid #1E2833;margin:18px 0}
-  .line{font-size:18px;margin:10px 0}
-  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;color:#22D3EE;word-break:break-all}
-  .note{font-size:11px;color:#7F8FA0;margin-top:18px}
-  .curse{font-size:26px;font-weight:900;line-height:1.45;color:#FFFFFF;margin:20px 0 0}
-  .quip{margin:22px 0 0;padding:14px 16px;border:1px solid #4A3A18;background:#1A1408;border-radius:12px}
-  .quip b{display:block;font-size:11px;letter-spacing:1.5px;color:#FBBF24;margin-bottom:8px}
-  .quip p.lead{margin:0 0 12px;font-size:20px;font-weight:900;line-height:1.55;color:#FFD166;
-       text-shadow:0 2px 14px rgba(251,191,36,.35)}
-  .quip span{font-size:16px;font-weight:700;line-height:1.65;color:#F0E6D2}
-  .reward{display:block;width:100%;max-height:240px;object-fit:cover;object-position:center;
-       border-radius:12px;margin:18px 0 0;border:1px solid #3B4D62}
-  .hintgirl{display:block;width:100%;border-radius:12px;margin:0 0 22px;border:1px solid #3B4D62}
-  .shout{position:fixed;left:64px;top:96px;z-index:1;width:560px;
-         font-size:46px;font-weight:900;line-height:1.16;color:#FFFFFF;transform:rotate(-3deg)}
-  .flagbox{margin:20px 0 0;padding:16px 18px;border-radius:12px;
-       background:#07170F;border:1px solid #1E5B47;font-family:ui-monospace,Menlo,Consolas,monospace;
-       font-size:15px;color:#34D399;word-break:break-all}
-  .flagbox em{display:block;font-family:"Noto Sans SC",system-ui,sans-serif;font-style:normal;
-       font-size:11px;letter-spacing:1px;color:#4ED8A0;margin-bottom:8px}
-  .story{margin:18px 0 0;padding:16px 18px;border-left:2px solid var(--accent);
-       background:rgba(0,0,0,.28);border-radius:0 10px 10px 0;
-       font-size:14px;line-height:1.95;color:#D6E2EE;white-space:pre-line}
-  .story b{display:block;font-size:10px;letter-spacing:2px;color:var(--accent);
-       margin-bottom:10px;font-weight:700}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-  .tab{flex:1 1 0;min-width:64px;text-align:center;padding:8px 0;border-radius:9px;font-size:12px;
-       text-decoration:none;color:#8FA3B8;border:1px solid #22303F;background:#0C131B}
-  .tab.on{color:#06121A;font-weight:700;background:var(--accent);border-color:var(--accent)}
-  .tab b{display:block;font-size:9px;letter-spacing:.5px;opacity:.75;margin-top:2px;font-weight:600}
-  a{color:var(--accent)}
-  @media(max-width:760px){
-    body{justify-content:center;padding:20px}
-    body::before{background:rgba(11,17,24,.66)}
-    .card{width:100%;padding:28px 22px}
-    h1{font-size:26px}
-    .shout{left:20px;right:20px;top:24px;width:auto;font-size:24px}
+  :root{
+    --accent:${accent || '#22D3EE'};
+    --ink:#070A0E; --panel:#0B1014; --hair:#1A232C; --hair-2:#26323D;
+    --fg:#E9EFF6; --dim:#7A8894; --dim-2:#4E5B66;
   }
-</style></head><body>${body}</body></html>`;
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--ink);color:var(--fg);
+       font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  ::selection{background:var(--accent);color:var(--ink)}
+  a{color:inherit}
+
+  .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
+
+  /* 左：画面 */
+  .stage{position:relative;background:#05080B url("/assets/${bg || 'hero-result.jpg'}") center/cover no-repeat;overflow:hidden}
+  .stage::after{content:"";position:absolute;inset:0;
+       background:linear-gradient(0deg,rgba(7,10,14,.9) 0%,rgba(7,10,14,.35) 34%,rgba(7,10,14,.1) 70%),
+                  linear-gradient(90deg,rgba(7,10,14,.25) 0%,rgba(7,10,14,0) 55%)}
+
+  /* 右：内容列 */
+  .col{border-left:1px solid var(--hair);background:var(--panel);
+       padding:0 0 56px;display:flex;flex-direction:column;overflow-x:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+       padding:22px 48px;border-bottom:1px solid var(--hair);position:sticky;top:0;
+       background:rgba(11,16,20,.94);backdrop-filter:blur(8px);z-index:3}
+  .brand{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;
+       letter-spacing:.24em;color:var(--dim-2)}
+  .top-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;
+       letter-spacing:.18em;color:var(--accent)}
+  .card{padding:44px 48px 0}
+
+  .pill{display:inline-block;padding:5px 11px;border-radius:0;font-size:10px;font-weight:700;
+       letter-spacing:.18em;background:#0F2E24;color:#34D399;border:1px solid #1E5B47;
+       font-family:ui-monospace,Menlo,Consolas,monospace}
+  h1{font-size:clamp(30px,3vw,42px);line-height:1.05;letter-spacing:-.03em;font-weight:900;margin:20px 0 8px}
+  hr{border:0;border-top:1px solid var(--hair);margin:24px 0}
+  .line{font-size:17px;margin:10px 0;line-height:1.8}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;
+       color:var(--accent);word-break:break-all;letter-spacing:.02em}
+  .note{font-size:11px;color:var(--dim);margin-top:18px;line-height:1.9}
+  .curse{font-size:26px;font-weight:900;line-height:1.4;color:#FFFFFF;margin:20px 0 0;letter-spacing:-.01em}
+  .quip{margin:26px 0 0;padding:16px 18px;border:0;border-left:2px solid #FBBF24;background:#141005;border-radius:0}
+  .quip b{display:block;font-size:10px;letter-spacing:.2em;color:#FBBF24;margin-bottom:10px;
+       font-family:ui-monospace,Menlo,Consolas,monospace}
+  .quip p.lead{margin:0 0 12px;font-size:19px;font-weight:900;line-height:1.55;color:#FFD166}
+  .quip span{font-size:15px;line-height:1.75;color:#EDE3D0}
+  .reward{display:block;width:100%;max-height:260px;object-fit:cover;object-position:center;
+       border-radius:0;margin:22px 0 0;border:1px solid var(--hair)}
+  .hintgirl{display:block;width:100%;border-radius:0;margin:0 0 24px;border:1px solid var(--hair)}
+  .shout{position:fixed;left:56px;top:96px;z-index:2;
+       width:min(560px,calc(100vw - 740px));
+       font-size:46px;font-weight:900;line-height:1.14;color:#FFFFFF;
+       letter-spacing:-.03em;text-shadow:0 6px 34px rgba(0,0,0,.9)}
+  .flagbox{margin:24px 0 0;padding:16px 18px;border-radius:0;
+       background:#06120C;border:1px solid #1E5B47;border-left:2px solid #34D399;
+       font-family:ui-monospace,Menlo,Consolas,monospace;
+       font-size:15px;color:#34D399;word-break:break-all}
+  .flagbox em{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-style:normal;
+       font-size:10px;letter-spacing:.2em;color:#4ED8A0;margin-bottom:10px}
+  .story{margin:24px 0 0;padding:18px 20px;border-left:2px solid var(--accent);
+       background:rgba(0,0,0,.32);border-radius:0;
+       font-size:14px;line-height:2;color:#D6E2EE;white-space:pre-line}
+  .story b{display:block;font-size:10px;letter-spacing:.24em;color:var(--accent);
+       margin-bottom:12px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  /* 关卡横排 */
+  .lvbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1px;
+       margin:0 0 26px;background:var(--hair);border:1px solid var(--hair)}
+  .lv{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;
+       text-decoration:none;background:var(--panel);color:var(--dim-2);
+       font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;
+       transition:color .18s,background .18s}
+  .lv i{font-style:normal;font-size:9px;letter-spacing:.14em}
+  .lv:hover{color:var(--fg);background:#111821}
+  .lv.on{color:var(--accent);background:#0F151C;box-shadow:inset 0 -2px 0 var(--accent)}
+
+  /* 操作按钮组 */
+  .acts{display:flex; flex-wrap:wrap; width:max-content; max-width:100%; gap:1px;
+       margin:14px 0 0;background:var(--hair);border:1px solid var(--hair)}
+  .acts a{height:46px;display:grid;place-items:center;text-decoration:none;
+       flex:1 1 auto;min-width:148px;padding:0 20px;
+       background:var(--panel);font-size:12px;letter-spacing:.08em;color:var(--dim);
+       transition:color .18s,background .18s}
+  .acts a:hover{color:var(--fg);background:#111821}
+  .acts a:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
+  .acts.tight{margin-top:22px}
+
+  @media(max-width:900px){
+    .shell{grid-template-columns:1fr}
+    .stage{min-height:34vh}
+    .col{border-left:0;border-top:1px solid var(--hair)}
+    .top,.card{padding-left:22px;padding-right:22px}
+    .shout{position:static;width:auto;font-size:30px;margin:0 0 18px}
+    h1{font-size:28px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+</style></head><body>
+<div class="shell">
+  <section class="stage"></section>
+  <div class="col">
+    <header class="top"><span class="brand">神隐の最終兵器</span><span class="top-tag">${title}</span></header>
+    ${body}
+  </div>
+</div>
+</body></html>`;
 
 /* ------------------------------------------------------------------ *
  * 提示语
@@ -402,13 +457,25 @@ const pageOnly = () => shell('404', `
   <div class="card">
     <h1 style="font-size:26px">404</h1>
     <p class="line" style="font-size:14px;color:#A08A8E">这一关不在这台靶机上。四个关卡是四个独立容器。</p>
-    <p class="note"><a href="/">← 回本关</a></p>
+    <nav class="acts tight"><a href="/">← 回本关</a></nav>
   </div>`, '#7F8FA0', 'fail-bg.jpg');
 
-const tabs = (active) => `<div class="row">${(SINGLE ? [SINGLE] : [1, 2, 3, 4]).map((i) => {
+// 结果页用：横排关卡条
+const tabs = (active) => `<nav class="lvbar">${(SINGLE ? [SINGLE] : [1, 2, 3, 4]).map((i) => {
   const m = LEVELS[i];
-  return `<a class="tab${i === active ? ' on' : ''}" href="/?lv=${i}">L${i}<b>${m.diff}</b></a>`;
-}).join('')}</div>`;
+  return `<a class="lv${i === active ? ' on' : ''}" href="/?lv=${i}">L${i}<i>${m.diff}</i></a>`;
+}).join('')}</nav>`;
+
+// 首页用：左侧竖排关卡栏
+const railTabs = (active) => `<nav class="rail">
+  <div class="rail-mark">終</div>
+  ${(SINGLE ? [SINGLE] : [1, 2, 3, 4]).map((i) => {
+    const m = LEVELS[i];
+    return `<a class="rl${i === active ? ' on' : ''}" href="/?lv=${i}">
+      <span class="rl-n">0${i}</span><span class="rl-d">${m.diff}</span></a>`;
+  }).join('')}
+  <div class="rail-foot">v1.0</div>
+</nav>`;
 
 /* 引路人：每关通关后说一句，跟这一章故事的结尾对着来 */
 const GUIDE = {
@@ -435,7 +502,7 @@ function pageError(level, q) {
   <h1 style="color:#F87171">Error!</h1>
   <p class="line" style="font-size:14px;color:#A08A8E">语句没有执行成功。</p>
   ${quipHtml(q)}
-  <p class="note"><a href="/?lv=${level}">← 返回第 ${level} 关</a> · <a href="/hint?lv=${level}">要看提示？先多失败几次</a></p></div>`, m.accent);
+  <nav class="acts tight"><a href="/?lv=${level}">← 返回第 ${level} 关</a><a href="/hint?lv=${level}">要看提示？先多失败几次</a></nav></div>`, m.accent);
 }
 
 function pageWrong(level, q) {
@@ -448,7 +515,7 @@ function pageWrong(level, q) {
   <p class="curse" style="margin:14px 0 0;font-size:22px">甘愿如此吗，在你的世界恶龙是谁？挥剑，向前！！命运？可笑的风车</p>
   ${quipHtml(q)}
   <p class="note" style="margin-top:24px">查到了 0 行。条件为假，或者账号根本不存在。</p>
-  <p class="note"><a href="/?lv=${level}">← 返回第 ${level} 关</a> · <a href="/hint?lv=${level}">提示</a></p></div>`, m.accent, 'fail-bg.jpg');
+  <nav class="acts tight"><a href="/?lv=${level}">← 返回第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav></div>`, m.accent, 'fail-bg.jpg');
 }
 
 function pageSuccess(level, row, q) {
@@ -487,7 +554,7 @@ function pageSuccess(level, row, q) {
     ${flagbox ? rewardBlock(level) : ''}
     ${quipHtml(q)}
     <hr>
-    <p class="note"><a href="/?lv=${level}">← 第 ${level} 关</a> · <a href="/hint?lv=${level}">提示</a> · <a href="/score">计分板</a></p>
+    <nav class="acts tight"><a href="/?lv=${level}">← 第 ${level} 关</a><a href="/hint?lv=${level}">提示</a><a href="/score">计分板</a></nav>
   </div>`, m.accent);
 }
 
@@ -497,7 +564,7 @@ const pageSilent = () => shell('登录', `
     <span class="pill" style="background:#1A1F27;color:#8FA3B8;border-color:#2A3542">HTTP 200</span>
     <h1 style="font-size:26px">登录处理完毕</h1>
     <p class="note" style="margin-top:24px">神没有回答你。</p>
-    <p class="note"><a href="/?lv=4">← 第 4 关</a> · <a href="/hint?lv=4">提示</a> · <a href="/score">计分板</a></p>
+    <nav class="acts tight"><a href="/?lv=4">← 第 4 关</a><a href="/hint?lv=4">提示</a><a href="/score">计分板</a></nav>
   </div>`, LEVELS[4].accent);
 
 /* ------------------------------------------------------------------ *
@@ -608,7 +675,7 @@ const pageScore = () => {
       <tr style="color:#7F8FA0;text-align:left"><th style="padding:8px 10px">name</th><th style="padding:8px 10px">level</th><th style="padding:8px 10px">time</th></tr>
       ${rows}
     </table>
-    <p class="note"><a href="/">← 回首页</a></p>
+    <nav class="acts tight"><a href="/">← 回首页</a></nav>
   </div>`, '#22D3EE', 'fail-bg.jpg');
 };
 
@@ -621,7 +688,7 @@ const pageSubmit = (ok, lv) => shell('Submit', `
       : '别急，慢慢来。'}</p>
     ${ok ? storyHtml(lv) : ''}
     ${ok ? rewardBlock(lv) : ''}
-    <p class="note"><a href="/?lv=${lv || 1}">← 继续</a> · <a href="/score">计分板</a></p>
+    <nav class="acts tight"><a href="/?lv=${lv || 1}">← 继续</a><a href="/score">计分板</a></nav>
   </div>`, ok ? '#34D399' : '#F87171');
 
 /* ------------------------------------------------------------------ *
@@ -726,7 +793,7 @@ const pageStats = (key, full) => {
     <div class="card">
       <h1 style="font-size:26px">404</h1>
       <p class="line" style="font-size:14px;color:#A08A8E">这里没有你要看的东西。</p>
-      <p class="note"><a href="/">← 回首页</a></p>
+      <nav class="acts tight"><a href="/">← 回首页</a></nav>
     </div>`, '#7F8FA0', 'fail-bg.jpg');
   }
 
@@ -795,7 +862,7 @@ const pageStats = (key, full) => {
     <p class="note">人数按浏览器 cookie（<code>vid</code>）去重，刷新不会重复计；换浏览器 / 无痕 / 清了 cookie 会被算成新访客。
       平台网关回源的 IP 是它自己的节点地址，同一人刷新也可能变，所以 IP 那列只能当参考。
       看完整 IP 加 <code>&amp;full=1</code>。数据在内存里，重新发布或实例重启会清零。</p>
-    <p class="note"><a href="/">← 回首页</a> · <a href="/score">计分板</a></p>
+    <nav class="acts tight"><a href="/">← 回首页</a><a href="/score">计分板</a></nav>
   </div>`, '#22D3EE', 'fail-bg.jpg');
 };
 
@@ -804,7 +871,7 @@ const pageTooMany = () => shell('Too Many', `
     <span class="pill" style="background:#2A1315;color:#F87171;border-color:#5A2228">429 · TOO MANY</span>
     <h1 style="font-size:28px">够了</h1>
     <p class="line" style="font-size:14px;color:#A08A8E">同一个 IP 已经成功提交过 ${SUBMIT_MAX_PER_IP} 次。占榜可以，别把榜占满。</p>
-    <p class="note"><a href="/score">← 计分板</a></p>
+    <nav class="acts tight"><a href="/score">← 计分板</a></nav>
   </div>`, '#F87171', 'fail-bg.jpg');
 
 /* ------------------------------------------------------------------ *
@@ -907,7 +974,7 @@ let INDEX_TPL = '';
 function renderIndex(level) {
   const m = LEVELS[level];
   const rep = (tpl, tag, val) => tpl.split(tag).join(val); // 模板里同一占位符可能出现多次
-  let out = rep(INDEX_TPL, '<!--TABS-->', tabs(level));
+  let out = rep(INDEX_TPL, '<!--TABS-->', railTabs(level));
   out = rep(out, '<!--ACCENT-->', m.accent);
   out = rep(out, '<!--DIFF-->', m.diff);
   out = rep(out, '<!--NAME-->', esc(m.name));
@@ -1070,7 +1137,7 @@ const server = http.createServer((req, res) => {
       ${out.map((h) => h.text
         ? `<p class="line" style="font-size:14px;margin:10px 0;line-height:1.85"><b style="color:${LEVELS[lv].accent}">#${h.i}</b> ${esc(h.text)}</p>`
         : `<p class="line" style="font-size:13px;margin:10px 0;color:#5D6B7A">#${h.i} 再失败 ${h.need - n} 次解锁</p>`).join('')}
-      <p class="note"><a href="/?lv=${lv}">← 继续</a></p>
+      <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a></nav>
     </div>`, LEVELS[lv].accent, 'hint-bg.jpg');
     return html(res, body);
   }
@@ -1083,13 +1150,13 @@ const server = http.createServer((req, res) => {
       <div class="card"><span class="pill" style="background:#2A1315;color:#F87171;border-color:#5A2228">LOCKED</span>
       <h1 style="font-size:26px">还没解开</h1>
       <p class="line" style="font-size:14px;color:#A08A8E">这一关还没有人交出正确 flag，解法页锁着。</p>
-      <p class="note"><a href="/?lv=${lv}">← 继续</a></p></div>`, '#F87171'));
+      <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a></nav></div>`, '#F87171'));
     }
     return html(res, shell('Writeup', `
     <div class="card" style="width:640px"><span class="pill">WRITEUP · L${lv}</span>
     <h1 style="font-size:24px">${esc(w.title)}</h1>
     <p class="line" style="font-size:14px;line-height:1.9;color:#C9D6E4">${w.body}</p>
-    <p class="note"><a href="/?lv=${lv}">← 继续</a> · <a href="/score">计分板</a></p></div>`, LEVELS[lv].accent));
+    <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a><a href="/score">计分板</a></nav></div>`, LEVELS[lv].accent));
   }
 
   /* 首页 */

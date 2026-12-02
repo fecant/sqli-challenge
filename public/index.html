@@ -5,118 +5,255 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡</title>
 <style>
-  :root{ --accent:<!--ACCENT-->; }
+  :root{
+    --accent:<!--ACCENT-->;
+    --ink:#070A0E;
+    --panel:#0B1014;
+    --hair:#1A232C;
+    --hair-2:#26323D;
+    --fg:#E9EFF6;
+    --dim:#7A8894;
+    --dim-2:#4E5B66;
+  }
   *{box-sizing:border-box;}
+  html,body{height:100%;}
   body{
-    margin:0; min-height:100vh; display:flex; justify-content:flex-end;
-    padding:36px 64px;
-    background:#0B1118 url("assets/hero-login.jpg?v=20261119") center/cover no-repeat fixed;
+    margin:0;
+    display:grid;
+    grid-template-columns:88px minmax(0,1fr) 460px;
+    background:var(--ink);
+    color:var(--fg);
     font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-    color:#EAF2FA;
+    -webkit-font-smoothing:antialiased;
   }
-  body::before{
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-    /* 这张底图很亮，左上（大字）和左下（标注）需要一个局部压暗，否则白字看不清 */
+  ::selection{background:var(--accent);color:var(--ink);}
+  a{color:inherit;}
+
+  /* ---------- 左侧关卡竖排 ---------- */
+  .rail{
+    display:flex; flex-direction:column;
+    border-right:1px solid var(--hair);
+    background:var(--ink);
+  }
+  .rail-mark{
+    height:88px; display:grid; place-items:center;
+    border-bottom:1px solid var(--hair);
+    font-size:20px; font-weight:900; color:var(--dim-2);
+    letter-spacing:0;
+  }
+  .rl{
+    position:relative;
+    height:88px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    text-decoration:none;
+    border-bottom:1px solid var(--hair);
+    color:var(--dim-2);
+    transition:color .18s ease, background .18s ease;
+  }
+  .rl-n{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:17px; font-weight:600; letter-spacing:.04em;}
+  .rl-d{font-size:9px; letter-spacing:.16em;}
+  .rl:hover{color:var(--fg); background:#0B1014;}
+  .rl.on{color:var(--accent); background:#0B1014;}
+  .rl.on::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent);
+  }
+  .rail-foot{
+    margin-top:auto; padding:14px 0; text-align:center;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:9px; letter-spacing:.2em; color:var(--dim-2);
+    border-top:1px solid var(--hair);
+  }
+
+  /* ---------- 中间画面 ---------- */
+  .stage{
+    position:relative;
+    min-height:100vh;
+    background:#05080B url("assets/hero-login.jpg?v=20261202") center/cover no-repeat;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    padding:56px 56px 52px;
+    overflow:hidden;
+  }
+  .stage::before{
+    content:""; position:absolute; inset:0;
     background:
-      radial-gradient(900px 540px at 0% 4%,  rgba(11,17,24,.88) 0%, rgba(11,17,24,0) 68%),
-      radial-gradient(780px 400px at 0% 100%, rgba(11,17,24,.90) 0%, rgba(11,17,24,0) 70%),
-      linear-gradient(90deg, rgba(11,17,24,.16) 0%, rgba(11,17,24,.42) 56%, rgba(11,17,24,.82) 100%);
+      linear-gradient(180deg, rgba(7,10,14,.42) 0%, rgba(7,10,14,0) 30%),
+      linear-gradient(0deg, rgba(7,10,14,.99) 0%, rgba(7,10,14,.86) 22%, rgba(7,10,14,.35) 46%, rgba(7,10,14,0) 72%),
+      linear-gradient(90deg, rgba(7,10,14,.35) 0%, rgba(7,10,14,0) 45%);
   }
-  .caption{
-    position:fixed; left:64px; bottom:64px; z-index:1;
-    font-size:12px; letter-spacing:1px; color:#E6EEF7;
-    text-shadow:0 2px 10px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9);
+  .stage-body{position:relative; max-width:640px;}
+  .kicker{
+    display:flex; align-items:center; gap:12px;
+    margin:0 0 22px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px; letter-spacing:.24em; color:var(--accent);
   }
-  .caption span{display:block; margin-top:8px; font-style:italic; color:#A9B8C8;}
-  /* 大字口号：故意不做精细处理 */
-  .shout{
-    position:fixed; left:64px; top:96px; z-index:1;
-    width:600px;
-    font-size:46px; font-weight:900; line-height:1.16;
-    color:#FFFFFF;
-    transform:rotate(-3deg);
-    text-shadow:0 4px 26px rgba(0,0,0,.95), 0 1px 3px rgba(0,0,0,.85);
+  .kicker::before{content:""; width:28px; height:1px; background:var(--accent);}
+  h1{
+    margin:0;
+    font-size:clamp(34px, 4.2vw, 66px);
+    text-wrap:balance;
+    line-height:.94;
+    font-weight:900;
+    letter-spacing:-.035em;
+    text-shadow:0 6px 40px rgba(0,0,0,.85);
   }
-  .card{
-    position:relative; z-index:1;
-    width:420px; padding:38px 36px; margin:auto 0;
-    background:rgba(11,17,24,.78);
-    backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
-    border:1px solid #3B4D62; border-radius:20px;
-    box-shadow:0 28px 70px rgba(0,0,0,.60);
+  .lede{
+    margin:22px 0 0; max-width:44ch;
+    font-size:15px; line-height:2; color:#C3D0DC;
+    text-shadow:0 2px 16px rgba(0,0,0,.9);
   }
-  /* 关卡切换条 */
-  .row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px;}
-  .tab{
-    flex:1 1 0; min-width:56px; text-align:center; padding:8px 0;
-    border-radius:9px; font-size:12px; text-decoration:none;
-    color:#8FA3B8; border:1px solid #22303F; background:#0C131B;
+  .meta-row{
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+    margin:34px 0 0; padding-top:18px;
+    border-top:1px solid rgba(233,239,246,.16);
   }
-  .tab.on{color:#06121A; font-weight:700; background:var(--accent); border-color:var(--accent);}
-  .tab b{display:block; font-size:9px; letter-spacing:.5px; opacity:.75; margin-top:2px; font-weight:600;}
-  .eyebrow{
-    font-size:11px; letter-spacing:2px; color:var(--accent);
-    font-weight:600; text-transform:uppercase; margin-bottom:14px;
+  .meta-row span{
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px; letter-spacing:.16em; color:#93A3B1;
   }
-  h1{font-size:30px; margin:0 0 10px;}
-  .sub{font-size:13px; color:#7D8B9A; margin:0 0 8px; line-height:1.6;}
-  .tech{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:10px;
-        letter-spacing:.5px; color:#5D6B7A; margin:0 0 24px;}
-  label{display:block; font-size:12px; color:#8FA3B8; margin:18px 0 8px;}
-  input[type=text],input[type=password]{
-    width:100%; height:44px; padding:0 14px; color:#C9D6E4; font-size:14px;
-    background:#0C131B; border:1px solid #22303F; border-radius:10px; outline:none;
-    transition:border-color .2s, box-shadow .2s;
+  .meta-row b{color:var(--fg); font-weight:600;}
+
+  /* ---------- 右侧操作列 ---------- */
+  .panel{
+    border-left:1px solid var(--hair);
+    background:var(--panel);
+    display:flex; flex-direction:column;
+    padding:64px 44px 44px;
   }
-  input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(34,211,238,.15);}
-  button{
-    width:100%; height:46px; margin-top:26px; border:0; border-radius:10px;
-    background:var(--accent); color:#06121A; font-size:15px; font-weight:700;
-    cursor:pointer; transition:filter .2s;
+  .panel-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding-bottom:20px; border-bottom:1px solid var(--hair);
   }
-  button:hover{filter:brightness(1.08);}
-  .hint{margin-top:16px; font-size:11px; color:#8296A8;}
-  .links{margin-top:14px; font-size:11px;}
-  .links a{color:#22D3EE; text-decoration:none; margin-right:12px;}
-  @media (max-width:760px){
-    body{justify-content:center; padding:24px;}
-    body::before{background:rgba(11,17,24,.62);}
-    .caption{display:none;}
-    .shout{left:20px; right:20px; top:40px; width:auto; font-size:26px;}
-    .card{width:100%; max-width:420px;}
+  .panel-head h2{
+    margin:0; font-size:11px; font-weight:600;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    letter-spacing:.24em; color:#8C99A6;
+  }
+  .panel-head i{
+    font-style:normal;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px; letter-spacing:.16em; color:var(--accent);
+  }
+  form{margin:0; padding-top:54px; display:flex; flex-direction:column;}
+  .field{margin:34px 0 0;}
+  .field label{
+    display:block; margin-bottom:10px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px; letter-spacing:.2em; color:var(--dim-2);
+  }
+  .field input{
+    width:100%; height:44px; padding:0;
+    background:transparent; border:0; border-bottom:1px solid var(--hair-2);
+    color:var(--fg); font-size:16px; font-family:inherit;
+    outline:none; border-radius:0;
+    transition:border-color .18s ease;
+  }
+  .field input::placeholder{color:#39454F;}
+  .field input:focus{border-bottom-color:var(--accent);}
+  .submit{
+    margin:40px 0 0; height:54px; width:100%;
+    border:0; border-radius:0; cursor:pointer;
+    background:var(--accent); color:var(--ink);
+    font-family:inherit; font-size:14px; font-weight:800; letter-spacing:.3em;
+    transition:filter .18s ease;
+  }
+  .submit:hover{filter:brightness(1.1);}
+  .submit:active{filter:brightness(.94);}
+
+  .acts{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    margin:14px 0 0; background:var(--hair);
+    border:1px solid var(--hair);
+  }
+  .acts a{
+    height:46px; display:grid; place-items:center;
+    background:var(--panel); text-decoration:none;
+    font-size:12px; letter-spacing:.08em; color:var(--dim);
+    transition:color .18s ease, background .18s ease;
+  }
+  .acts a:hover{color:var(--fg); background:#111821;}
+  .acts a:focus-visible{outline:1px solid var(--accent); outline-offset:-2px;}
+
+  .foot{
+    margin:auto 0 0; padding-top:20px; border-top:1px solid var(--hair);
+    font-size:11px; line-height:1.95; color:#6C7A86;
+  }
+  .foot em{display:block; font-style:normal; color:#9AA8B5; margin-bottom:6px;}
+
+  /* ---------- 窄屏 ---------- */
+  @media (max-width:1080px){
+    body{grid-template-columns:64px minmax(0,1fr) 400px;}
+    .rl{height:76px;}
+    .stage{padding:40px 34px 38px;}
+    .panel{padding:48px 30px 34px;}
+  }
+  @media (max-width:820px){
+    body{grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr;}
+    .rail{flex-direction:row; border-right:0; border-bottom:1px solid var(--hair);}
+    .rail-mark,.rail-foot{display:none;}
+    .rl{flex:1 1 0; height:60px; border-bottom:0; border-right:1px solid var(--hair);}
+    .rl:last-child{border-right:0;}
+    .rl.on::before{left:0; right:0; top:auto; bottom:0; width:auto; height:2px;}
+    .stage{min-height:54vh; padding:30px 22px 34px;}
+    .stage::before{background:linear-gradient(0deg,rgba(7,10,14,.96) 0%,rgba(7,10,14,.55) 34%,rgba(7,10,14,0) 68%);}
+    h1{font-size:clamp(28px,7.8vw,40px); overflow-wrap:anywhere;}
+    .lede{font-size:14px;}
+    .panel{border-left:0; border-top:1px solid var(--hair); padding:34px 22px 30px;}
+    .panel-foot-desktop{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important;}
   }
 </style>
 </head>
 <body>
-  <form class="card" action="/check" method="GET" autocomplete="off">
-    <!--TABS-->
-    <div class="eyebrow">神隐の最終兵器 · <!--DIFF--></div>
-    <h1><!--NAME--></h1>
-    <p class="sub"><!--SUB--></p>
-    <p class="tech"><!--TECH--></p>
+  <!--TABS-->
 
-    <label for="username">用户名</label>
-    <input id="username" name="username" type="text" placeholder="admin">
-
-    <label for="password">密码</label>
-    <input id="password" name="password" type="password" placeholder="••••••••">
-
-    <input type="hidden" name="lv" id="lv" value="<!--LV-->">
-
-    <button type="submit">登 录</button>
-    <div class="hint">正常登录一定失败：后端拿 md5(输入) 比对，库里存的是明文。</div>
-    <div class="hint" style="margin-top:6px;color:#6B7A8A">传输层已加密，网关看不到你输入的 payload。写脚本的话，照页面源码里那个编码函数来。</div>
-    <div class="links">
-      <a href="/hint?lv=<!--LV-->">提示</a><a href="/score">计分板</a><a href="/writeup?lv=<!--LV-->">解法</a>
+  <section class="stage">
+    <div class="stage-body">
+      <p class="kicker">神隐の最終兵器 · <!--DIFF--></p>
+      <h1><!--NAME--></h1>
+      <p class="lede"><!--SUB--></p>
+      <div class="meta-row">
+        <span><b><!--TECH--></b></span>
+        <span>L1 → L4 · 从注释绕过到时间盲注</span>
+      </div>
     </div>
-  </form>
+  </section>
 
-  <div class="caption">
-    L1 → L4 · 从注释绕过到时间盲注
-    <span>beginner → insane sql injection lab</span>
-  </div>
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>SIGN IN</h2>
+      <i>LEVEL <!--LV--></i>
+    </div>
 
-  <div class="shout">在世界的终焉，忍着是唯一</div>
+    <form action="/check" method="GET" autocomplete="off">
+      <div class="field">
+        <label for="username">USERNAME</label>
+        <input id="username" name="username" type="text" placeholder="admin">
+      </div>
+      <div class="field">
+        <label for="password">PASSWORD</label>
+        <input id="password" name="password" type="password" placeholder="••••••••">
+      </div>
+
+      <input type="hidden" name="lv" id="lv" value="<!--LV-->">
+
+      <button class="submit" type="submit">登 录</button>
+
+      <nav class="acts">
+        <a href="/hint?lv=<!--LV-->">提示</a>
+        <a href="/score">计分板</a>
+        <a href="/writeup?lv=<!--LV-->">解法</a>
+      </nav>
+    </form>
+
+    <div class="foot">
+      <em>正常登录一定失败。</em>
+      后端拿 md5(输入) 比对，库里存的是明文。<br>
+      传输层已加密，网关看不到你输入的 payload —— 写脚本请照页面源码里那个编码函数来。
+    </div>
+  </aside>
 
   <script>
     // 传输层：异或 + base64，带 v2: 标记。
