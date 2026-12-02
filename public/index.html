@@ -133,7 +133,7 @@
     content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
     background:
       linear-gradient(180deg, rgba(7,10,14,.42) 0%, rgba(7,10,14,0) 30%),
-      linear-gradient(0deg, rgba(7,10,14,.99) 0%, rgba(7,10,14,.86) 22%, rgba(7,10,14,.35) 46%, rgba(7,10,14,0) 72%),
+      linear-gradient(0deg, rgba(7,10,14,.99) 0%, rgba(7,10,14,.95) 28%, rgba(7,10,14,.55) 48%, rgba(7,10,14,0) 74%),
       linear-gradient(90deg, rgba(7,10,14,.35) 0%, rgba(7,10,14,0) 45%);
   }
   .stage-body{position:relative; z-index:2; max-width:640px;}
@@ -230,7 +230,7 @@
   .submit:active{transform:translateY(0); filter:brightness(.95); box-shadow:none;}
 
   .acts{
-    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    display:grid; grid-template-columns:repeat(2,1fr); gap:1px;
     margin:14px 0 0; background:var(--hair);
     border:1px solid var(--hair);
   }
@@ -326,7 +326,6 @@
 
       <nav class="acts">
         <a href="/hint?lv=<!--LV-->">提示</a>
-        <a href="/score">计分板</a>
         <a href="/writeup?lv=<!--LV-->">解法</a>
       </nav>
     </form>

@@ -609,7 +609,7 @@ function pageSuccess(level, row, q) {
     ${flagbox ? rewardBlock(level) : ''}
     ${quipHtml(q)}
     <hr>
-    <nav class="acts tight"><a href="/?lv=${level}">← 第 ${level} 关</a><a href="/hint?lv=${level}">提示</a><a href="/score">计分板</a></nav>
+    <nav class="acts tight"><a href="/?lv=${level}">← 第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav>
   </div>`, m.accent);
 }
 
@@ -619,7 +619,7 @@ const pageSilent = () => shell('登录', `
     <span class="pill" style="background:#1A1F27;color:#8FA3B8;border-color:#2A3542">HTTP 200</span>
     <h1 style="font-size:26px">登录处理完毕</h1>
     <p class="note" style="margin-top:24px">神没有回答你。</p>
-    <nav class="acts tight"><a href="/?lv=4">← 第 4 关</a><a href="/hint?lv=4">提示</a><a href="/score">计分板</a></nav>
+    <nav class="acts tight"><a href="/?lv=4">← 第 4 关</a><a href="/hint?lv=4">提示</a></nav>
   </div>`, LEVELS[4].accent);
 
 /* ------------------------------------------------------------------ *
@@ -743,7 +743,7 @@ const pageSubmit = (ok, lv) => shell('Submit', `
       : '别急，慢慢来。'}</p>
     ${ok ? storyHtml(lv) : ''}
     ${ok ? rewardBlock(lv) : ''}
-    <nav class="acts tight"><a href="/?lv=${lv || 1}">← 继续</a><a href="/score">计分板</a></nav>
+    <nav class="acts tight"><a href="/?lv=${lv || 1}">← 继续</a></nav>
   </div>`, ok ? '#34D399' : '#F87171');
 
 /* ------------------------------------------------------------------ *
@@ -917,7 +917,7 @@ const pageStats = (key, full) => {
     <p class="note">人数按浏览器 cookie（<code>vid</code>）去重，刷新不会重复计；换浏览器 / 无痕 / 清了 cookie 会被算成新访客。
       平台网关回源的 IP 是它自己的节点地址，同一人刷新也可能变，所以 IP 那列只能当参考。
       看完整 IP 加 <code>&amp;full=1</code>。数据在内存里，重新发布或实例重启会清零。</p>
-    <nav class="acts tight"><a href="/">← 回首页</a><a href="/score">计分板</a></nav>
+    <nav class="acts tight"><a href="/">← 回首页</a></nav>
   </div>`, '#22D3EE', 'fail-bg.jpg');
 };
 
@@ -926,7 +926,7 @@ const pageTooMany = () => shell('Too Many', `
     <span class="pill" style="background:#2A1315;color:#F87171;border-color:#5A2228">429 · TOO MANY</span>
     <h1 style="font-size:28px">够了</h1>
     <p class="line" style="font-size:14px;color:#A08A8E">同一个 IP 已经成功提交过 ${SUBMIT_MAX_PER_IP} 次。占榜可以，别把榜占满。</p>
-    <nav class="acts tight"><a href="/score">← 计分板</a></nav>
+    
   </div>`, '#F87171', 'fail-bg.jpg');
 
 /* ------------------------------------------------------------------ *
@@ -1135,8 +1135,7 @@ const server = http.createServer((req, res) => {
     return html(res, pageSubmit(ok, lv));
   }
 
-  /* 计分板 */
-  if (url.pathname === '/score') return html(res, pageScore());
+  /* 计分板已下线：/score 走通用 404 */
   // 管理接口：容器内默认关闭（ENABLE_ADMIN=1 才开），别把后门递给选手
   if (!ADMIN_ON && (url.pathname === '/addscore' || url.pathname === '/reset'
     || url.pathname === '/export' || url.pathname === '/stats')) {
@@ -1211,7 +1210,7 @@ const server = http.createServer((req, res) => {
     <div class="card" style="width:640px"><span class="pill">WRITEUP · L${lv}</span>
     <h1 style="font-size:24px">${esc(w.title)}</h1>
     <p class="line" style="font-size:14px;line-height:1.9;color:#C9D6E4">${w.body}</p>
-    <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a><a href="/score">计分板</a></nav></div>`, LEVELS[lv].accent));
+    <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a></nav></div>`, LEVELS[lv].accent));
   }
 
   /* 首页 */
