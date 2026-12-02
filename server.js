@@ -248,6 +248,7 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡 · ${title}</title>
+<link rel="preload" as="image" href="/assets/${bg || 'hero-result.jpg'}" fetchpriority="high">
 <style>
   :root{
     --accent:${accent || '#22D3EE'};
@@ -540,7 +541,7 @@ const GUIDE = {
 };
 
 const rewardBlock = (level) => `
-    <img class="reward" src="/assets/reward.jpg" alt="她抬头看着天">
+    <img class="reward" src="/assets/reward.jpg" alt="她抬头看着天" loading="lazy" decoding="async">
     <p class="curse" style="margin:22px 0 0;font-size:20px">${esc(GUIDE[level] || GUIDE[1])}</p>`;
 
 // 通关后放一章故事：前三章是前传，第四章是结局与尾声
@@ -1184,7 +1185,7 @@ const server = http.createServer((req, res) => {
     const body = shell('Hint', `
     <div class="shout" style="font-size:38px;width:600px">就到此为止了吗，<br>你不是解的很快吗，<br>解起来！！</div>
     <div class="card" style="width:600px">
-      <img class="hintgirl" src="/assets/hint-girl.jpg" alt="">
+      <img class="hintgirl" src="/assets/hint-girl.jpg" alt="" decoding="async">
       <span class="pill">HINT · L${lv}</span>
       <h1 style="font-size:24px">${esc(LEVELS[lv].name)}</h1>
       <p class="note" style="margin:0 0 16px">你这一关已经失败 ${n} 次。${lv <= 2 ? '前两关是教学关，提示全开。' : '失败次数越多，解锁得越多。'}</p>
@@ -1222,10 +1223,24 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUBLIC_DIR)) {
     res.writeHead(403); return res.end('forbidden');
   }
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not Found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'text/html; charset=utf-8' });
-    res.end(buf);
+  // 静态资源加缓存 + ETag：第二次访问直接走磁盘缓存，不再过网关
+  fs.stat(file, (stErr, st) => {
+    if (stErr) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not Found'); }
+    const ext = path.extname(file);
+    const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const isAsset = rel.startsWith('assets/');
+    const headers = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      ETag: etag,
+      'Last-Modified': st.mtime.toUTCString(),
+      'Cache-Control': isAsset ? 'public, max-age=604800' : 'public, max-age=300',
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not Found'); }
+      res.writeHead(200, headers);
+      res.end(buf);
+    });
   });
 });
 

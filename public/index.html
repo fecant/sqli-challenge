@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡</title>
+<link rel="preload" as="image" href="assets/hero-login.jpg?v=20261202" fetchpriority="high">
 <style>
   :root{
     --accent:<!--ACCENT-->;
@@ -47,7 +48,6 @@
   @keyframes slide-in{from{opacity:0; transform:translateX(-10px);} to{opacity:1; transform:none;}}
   @keyframes kenburns{from{transform:scale(1.01);} to{transform:scale(1.07);}}
   @media (prefers-reduced-motion:no-preference){
-    .art{animation:kenburns 28s var(--ease) both;}
     .kicker{animation:rise .52s var(--ease) .06s both;}
     h1{animation:rise .62s var(--ease) .12s both;}
     .lede{animation:rise .58s var(--ease) .22s both;}
@@ -120,9 +120,15 @@
   }
   .art{
     position:absolute; inset:0; z-index:0;
-    background:url("assets/hero-login.jpg?v=20261202") center/cover no-repeat;
+    overflow:hidden;
+    background:#05080B;
+  }
+  .art img{
+    display:block; width:100%; height:100%; object-fit:cover;
     will-change:transform;
   }
+  /* 图解码完成后再起运镜，避免首屏掉帧 */
+  .art img.ready{animation:kenburns 28s var(--ease) both;}
   .stage::after{
     content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
     background:
@@ -286,7 +292,7 @@
   <!--TABS-->
 
   <section class="stage">
-    <div class="art"></div>
+    <div class="art"><img src="assets/hero-login.jpg?v=20261202" alt="" fetchpriority="high" decoding="async"></div>
     <div class="stage-body">
       <p class="kicker">神隐の最終兵器 · <!--DIFF--></p>
       <h1><!--NAME--></h1>
@@ -333,6 +339,19 @@
   </aside>
 
   <script>
+    // 背景图解码完成后再启动运镜：首屏不再因为抢解码而掉帧
+    (function () {
+      var img = document.querySelector('.art img');
+      if (!img) return;
+      var kick = function () { img.classList.add('ready'); };
+      var afterDecode = function () {
+        if (img.decode) img.decode().then(kick, kick);
+        else kick();
+      };
+      if (img.complete && img.naturalWidth) afterDecode();
+      else img.addEventListener('load', afterDecode, { once: true });
+    })();
+
     // 传输层：异或 + base64，带 v2: 标记。
     // 网关会先解 base64 再匹配关键词，所以光 base64 不够；异或之后它解出来是乱码。
     var TX_KEY = 'shen7yin';
