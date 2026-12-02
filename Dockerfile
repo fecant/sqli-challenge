@@ -15,6 +15,13 @@ COPY public ./public
 
 # 默认单关卡容器；平台会在额外环境变量里指定 LEVEL 和注入 flag
 ENV NODE_ENV=production
+
+# 关卡可以直接烘进镜像：构建时传 LEVEL_NUM=1..4，
+# 得到 :l1 / :l2 / :l3 / :l4 四个标签，运行时不需要任何环境变量。
+# 不传（=空）则是四关全开，对应 :latest。
+ARG LEVEL_NUM=
+ENV LEVEL=${LEVEL_NUM}
+
 EXPOSE 3000
 
 # 必须绑 0.0.0.0，否则平台反代探测不到

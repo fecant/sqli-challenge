@@ -7,19 +7,23 @@
 ## 镜像
 
 ```
-ghcr.io/fecant/sqli-challenge:latest
+ghcr.io/fecant/sqli-challenge:latest   # 四关全开，本地/演示用
+ghcr.io/fecant/sqli-challenge:l1       # 只开第一关
+ghcr.io/fecant/sqli-challenge:l2       # 只开第二关
+ghcr.io/fecant/sqli-challenge:l3       # 只开第三关
+ghcr.io/fecant/sqli-challenge:l4       # 只开第四关
 ```
 
-推 `main` 自动构建（`build-and-push` workflow），带 GitHub Actions 层缓存，后续构建只需几十秒。
+`l1`–`l4` 把关卡烘进了镜像（构建参数 `LEVEL_NUM`），**运行时不需要任何环境变量**，只需要平台注入 flag：
 
 ```bash
-docker run -p 3000:3000 \
-  -e LEVEL=1 \
-  -e 'CTF_FLAG=flag{your_own_flag}' \
-  ghcr.io/fecant/sqli-challenge:latest
+docker run -p 3000:3000 -e 'CTF_FLAG=flag{your_own_flag}' \
+  ghcr.io/fecant/sqli-challenge:l2
 ```
 
-打开 <http://127.0.0.1:3000/>。
+`latest` 是四关全开版，本地调试可以用 `-e LEVEL=2` 临时指定关卡。
+
+推 `main` 会自动构建这 5 个标签（`build-and-push` workflow，matrix 并行 + Actions 层缓存）。
 
 ## 四关
 

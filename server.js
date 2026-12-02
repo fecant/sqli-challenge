@@ -1244,6 +1244,10 @@ initSqlJs({ locateFile: (f) => path.join(__dirname, 'node_modules/sql.js/dist', 
     console.log('seed done');
     INDEX_TPL = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
     setInterval(seedAll, 30 * 60 * 1000).unref();
+    // 启动自检：平台侧一眼就能看出 LEVEL / flag 到底有没有进来
+    console.log(`[boot] LEVEL=${process.env.LEVEL === undefined ? '(unset)' : JSON.stringify(process.env.LEVEL)} `
+      + `SINGLE=${SINGLE || 'off'} ADMIN=${ADMIN_ON ? 'on' : 'off'} `
+      + `flag=${INJECTED_FLAG ? 'injected(' + INJECTED_FLAG.length + 'B)' : 'default'} PORT=${PORT}`);
     server.listen(PORT, '0.0.0.0', () => console.log(`sqli-challenge on 0.0.0.0:${PORT}`));
   })
   .catch((e) => { console.error('init failed', e && e.stack || e); process.exit(1); });

@@ -15,6 +15,16 @@ jobs:
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # 一次构建 5 个标签：latest = 四关全开；l1..l4 = 单关卡（LEVEL 烘进镜像）
+        include:
+          - { suffix: 'latest', level: '' }
+          - { suffix: 'l1', level: '1' }
+          - { suffix: 'l2', level: '2' }
+          - { suffix: 'l3', level: '3' }
+          - { suffix: 'l4', level: '4' }
 
     steps:
       - uses: actions/checkout@v4
@@ -31,21 +41,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/metadata-action@v5
-        id: meta
-        with:
-          images: ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=tag
-            type=sha,format=short,prefix=
-
-      - uses: docker/build-push-action@v6
+      - name: Build and push :${{ matrix.suffix }}
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}:${{ matrix.suffix }}
+          build-args: |
+            LEVEL_NUM=${{ matrix.level }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
