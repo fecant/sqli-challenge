@@ -264,8 +264,10 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   ::selection{background:var(--accent);color:var(--ink)}
   a{color:inherit}
 
-  /* 跨页过渡：换关不再硬切 */
-  @view-transition{navigation:auto}
+  /* 跨页过渡：换关不再硬切。窄屏不启用，避免快照盖掉入场动画 */
+  @media(min-width:901px){
+    @view-transition{navigation:auto}
+  }
   ::view-transition-old(root),::view-transition-new(root){
     animation-duration:.42s; animation-timing-function:var(--ease)}
   ::view-transition-old(root){animation-name:vt-out}
@@ -277,6 +279,16 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
 
   /* 入场节奏 */
   @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  /* 窄屏专用：放大落定 / 模糊聚焦 / 左右滑入 / 弹入 */
+  @keyframes m-drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+  @keyframes m-lift{
+    from{opacity:.001;transform:scale(1.045) translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+  @keyframes m-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+  @keyframes m-right{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  @keyframes m-pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes m-soft{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
   @media (prefers-reduced-motion:no-preference){
     .top{animation:rise .4s var(--ease) both}
     .card>*{animation:rise .5s var(--ease) both}
@@ -372,12 +384,31 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   .acts.tight{margin-top:24px}
 
   @media(max-width:900px){
+    html{background:var(--ink)}
     .shell{grid-template-columns:1fr}
     .stage{min-height:34vh}
     .col{border-left:0;border-top:1px solid var(--hair)}
     .top,.card{padding-left:22px;padding-right:22px}
-    .shout{position:static;width:auto;font-size:30px;margin:0 0 18px}
+    .shout{position:static;width:auto !important;font-size:28px !important;
+           margin:0 0 18px;padding:0 22px}
     h1{font-size:28px}
+    /* 模板里有 width:600/640px 的内联宽度，窄屏必须压回自适应，否则标题被裁 */
+    .card{width:auto !important;max-width:none !important}
+
+    /* 窄屏入场：顶部落下 → 大标题放大落定 → 内容左右交错 → 尾段化开
+       每次导航都是新文档，动画必然重放（PC 走跨页过渡，这里不受影响） */
+    .stage,h1{view-transition-name:none}
+    .top{animation:m-drop .4s var(--ease) both}
+    .shout{animation:m-lift .56s var(--ease) .06s both}
+    .card>*{animation:m-right .46s var(--ease) both}
+    .card>*:nth-child(1){animation-delay:.06s}
+    .card>*:nth-child(2){animation-delay:.12s}
+    .card>*:nth-child(3){animation-delay:.18s;animation-name:m-left}
+    .card>*:nth-child(4){animation-delay:.24s}
+    .card>*:nth-child(5){animation-delay:.3s;animation-name:m-pop}
+    .card>*:nth-child(n+6){animation-delay:.36s;animation-name:m-soft}
+    .card h1{animation:m-lift .58s var(--ease) .12s both}
+    .shout,.card h1{transform-origin:0 50%}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style></head><body>
@@ -399,10 +430,11 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
       document.head.appendChild(l);
     });
   });
-  var hasVT = window.CSS && CSS.supports && CSS.supports('view-transition-name:none');
+  var wide = window.matchMedia('(min-width: 901px)');
+  var hasVT = !!(window.CSS && CSS.supports && CSS.supports('view-transition-name:none'));
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
-    if (!a || hasVT || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+    if (!a || (hasVT && wide.matches) || e.metaKey || e.ctrlKey || a.target === '_blank') return;
     if (a.origin !== location.origin) return;
     e.preventDefault();
     document.documentElement.style.transition = 'opacity .14s ease';

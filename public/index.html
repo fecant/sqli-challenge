@@ -31,8 +31,13 @@
   ::selection{background:var(--accent);color:var(--ink);}
   a{color:inherit;}
 
-  /* ---------- 跨页过渡（Chromium 126+） ---------- */
-  @view-transition{navigation:auto;}
+  /* ---------- 跨页过渡（Chromium 126+，仅宽屏） ----------
+     手机端不启用：跨页过渡会拿新页面首帧做快照盖住整页，
+     把入场动画全吃掉，导致"只有第一次进来看得到动效"。
+     窄屏改为普通导航 + 逐段入场，每换一关都会完整重放。 */
+  @media (min-width:821px){
+    @view-transition{navigation:auto;}
+  }
   ::view-transition-old(root),::view-transition-new(root){
     animation-duration:.42s; animation-timing-function:var(--ease);
   }
@@ -262,6 +267,22 @@
   html.leaving .panel,
   html.leaving .rail{opacity:0; transform:translateY(-6px); transition:opacity .14s ease, transform .14s ease;}
 
+  /* ---------- 移动端入场：四种不同的"出现"方式 ----------
+     wipe 横向揭开 / lift 遮罩上举 / focus 模糊聚焦 / slide 侧向滑入
+     元素多、屏幕小，节奏靠 40–80ms 的阶梯拉开，别一坨同时冒出来 */
+  @keyframes m-drop{from{opacity:0; transform:translateY(-10px);} to{opacity:1; transform:none;}}
+  @keyframes m-wipe{from{opacity:.001; transform:translateX(-8px);} to{opacity:1; transform:none;}}
+  @keyframes m-bar{from{transform:scaleX(0);} to{transform:scaleX(1);}}
+  @keyframes m-lift{
+    from{opacity:.001; transform:scale(1.055) translateY(10px);}
+    to{opacity:1; transform:none;}
+  }
+  @keyframes m-focus{from{opacity:0; filter:blur(8px); transform:translateY(8px);} to{opacity:1; filter:blur(0); transform:none;}}
+  @keyframes m-left{from{opacity:0; transform:translateX(-16px);} to{opacity:1; transform:none;}}
+  @keyframes m-right{from{opacity:0; transform:translateX(16px);} to{opacity:1; transform:none;}}
+  @keyframes m-pop{from{opacity:0; transform:translateY(18px) scale(.96);} to{opacity:1; transform:none;}}
+  @keyframes m-soft{from{opacity:0; filter:blur(4px);} to{opacity:1; filter:blur(0);}}
+
   /* ---------- 窄屏 ---------- */
   @media (max-width:1080px){
     body{grid-template-columns:64px minmax(0,1fr) 400px;}
@@ -270,6 +291,7 @@
     .panel{padding:48px 30px 34px;}
   }
   @media (max-width:820px){
+    html{background:var(--ink);}
     body{grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr;}
     .rail{flex-direction:row; border-right:0; border-bottom:1px solid var(--hair);}
     .rail-mark,.rail-foot{display:none;}
@@ -281,6 +303,31 @@
     h1{font-size:clamp(28px,7.8vw,40px); overflow-wrap:anywhere;}
     .lede{font-size:14px;}
     .panel{border-left:0; border-top:1px solid var(--hair); padding:34px 22px 30px;}
+
+    /* 窄屏不做命名过渡（VT 已在上面按断点关闭，这里是双保险） */
+    .art, h1{view-transition-name:none;}
+
+    /* 顶部关卡条：依次落下 */
+    .rl{animation:m-drop .4s var(--ease) both;}
+    .rl:nth-of-type(1){animation-delay:0s;}
+    .rl:nth-of-type(2){animation-delay:.03s;}
+    .rl:nth-of-type(3){animation-delay:.06s;}
+    .rl:nth-of-type(4){animation-delay:.09s;}
+
+    /* 画面：横线扫出 → 放大落定 → 模糊聚焦 → 侧向滑入 */
+    .kicker{animation:m-wipe .44s var(--ease) .1s both;}
+    .kicker::before{transform-origin:0 50%; animation:m-bar .5s var(--ease) .1s both;}
+    h1{animation:m-lift .6s var(--ease) .2s both; transform-origin:0 50%;}
+    .lede{animation:m-focus .68s var(--ease) .34s both;}
+    .meta-row{animation:m-right .5s var(--ease) .46s both;}
+
+    /* 操作列：左右交错，按钮弹入，脚注最后轻轻化开 */
+    .panel-head{animation:m-right .42s var(--ease) .22s both;}
+    .field:nth-of-type(1){animation:m-left .46s var(--ease) .28s both;}
+    .field:nth-of-type(2){animation:m-right .46s var(--ease) .34s both;}
+    .submit{animation:m-pop .52s cubic-bezier(.2,.9,.22,1.04) .44s both;}
+    .acts{animation:m-drop .46s var(--ease) .52s both;}
+    .foot{animation:m-soft .52s var(--ease) .6s both;}
   }
   @media (prefers-reduced-motion:reduce){
     *{animation:none !important; transition:none !important;}
@@ -380,11 +427,13 @@
       });
     });
 
-    // 老浏览器没有跨页过渡：先淡出 130ms 再走，避免硬切
-    var hasVT = window.CSS && CSS.supports && CSS.supports('view-transition-name:none');
+    // 老浏览器没有跨页过渡：先淡出 130ms 再走，避免硬切。
+    // 窄屏也走这条路（那里没启用跨页过渡），点击能立刻有反馈。
+    var wide = window.matchMedia('(min-width: 821px)');
+    var hasVT = !!(window.CSS && CSS.supports && CSS.supports('view-transition-name:none'));
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]');
-      if (!a || hasVT || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+      if (!a || (hasVT && wide.matches) || e.metaKey || e.ctrlKey || a.target === '_blank') return;
       if (a.origin !== location.origin) return;
       e.preventDefault();
       document.documentElement.classList.add('leaving');
