@@ -59,12 +59,6 @@
   @keyframes curtainUp{to{transform:translateY(-101%);}}
   @keyframes curtainDown{to{transform:translateY(101%);}}
   @keyframes camIn{from{transform:scale(1.035);} to{transform:none;}}
-  @keyframes sweepOnce{
-    0%{transform:translateX(-150%) skewX(-14deg); opacity:0;}
-    10%{opacity:1;}
-    72%{opacity:.85;}
-    100%{transform:translateX(260%) skewX(-14deg); opacity:0;}
-  }
   @keyframes cornerIn{from{opacity:0; transform:translate(-7px,-7px);} to{opacity:.5; transform:none;}}
   @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
   @keyframes dropIn{from{opacity:0; transform:translateY(-12px);} to{opacity:1; transform:none;}}
@@ -112,7 +106,6 @@
       .reveal::before{animation:curtainUp .85s cubic-bezier(.72,0,.18,1) var(--rv-delay) both;}
       .reveal::after{animation:curtainDown .85s cubic-bezier(.72,0,.18,1) var(--rv-delay) both;}
       .art{animation:camIn 1.7s var(--ease) var(--rv-delay) both;}
-      .sweep{animation:sweepOnce 1.7s ease calc(var(--rv-delay) + .3s) both;}
       .corner{animation:cornerIn .8s var(--ease) calc(var(--rv-delay) + .5s) both;}
     }
   }
@@ -190,17 +183,6 @@
   }
   .reveal::before{top:0;}
   .reveal::after{bottom:0;}
-  /* 斜向扫光：压在画面之上、遮片之下，揭幕到一半时掠过 */
-  .sweep{
-    position:absolute; top:-30%; bottom:-30%; left:0; width:36%; z-index:0;
-    pointer-events:none; opacity:0; mix-blend-mode:screen;
-    background:linear-gradient(90deg,
-      rgba(233,239,246,0) 0%,
-      rgba(233,239,246,.14) 46%,
-      rgba(233,239,246,.20) 52%,
-      rgba(233,239,246,0) 100%);
-    transform:translateX(-150%) skewX(-14deg);
-  }
   /* 取景角标：一个 L 形短线，点一下"这是一张画" */
   .corner{
     position:absolute; left:26px; top:26px; width:26px; height:26px; z-index:2;
@@ -382,7 +364,7 @@
 
     /* 窄屏不做命名过渡；遮片/扫光/角标也只在宽屏用，窄屏走自己的入场 */
     .art, h1{view-transition-name:none;}
-    .reveal, .sweep, .corner{display:none;}
+    .reveal, .corner{display:none;}
 
     /* 顶部关卡条：依次落下 */
     .rl{animation:m-drop .4s var(--ease) both;}
@@ -408,7 +390,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     /* 系统关了动效：遮片不能留，否则整块盖住画面 */
-    .reveal,.sweep{display:none;}
+    .reveal{display:none;}
     .corner{opacity:.5;}
     *{animation:none !important; transition:none !important;}
     .art{transform:none !important;}
@@ -421,7 +403,6 @@
   <section class="stage">
     <div class="art"><img src="assets/hero-login.jpg?v=20261202" alt="" fetchpriority="high" decoding="async"></div>
     <div class="reveal" aria-hidden="true"></div>
-    <div class="sweep" aria-hidden="true"></div>
     <div class="corner" aria-hidden="true"></div>
     <div class="stage-body">
       <p class="kicker">神隐の最終兵器 · <!--DIFF--></p>
