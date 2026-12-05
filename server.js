@@ -244,7 +244,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
-const shell = (title, body, accent, bg) => `<!DOCTYPE html>
+const shell = (title, body, accent, bg, layout) => `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡 · ${title}</title>
@@ -264,55 +264,39 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   ::selection{background:var(--accent);color:var(--ink)}
   a{color:inherit}
 
-  /* 跨页过渡：换关不再硬切。窄屏不启用，避免快照盖掉入场动画 */
-  @media(min-width:901px){
-    @view-transition{navigation:auto}
+  /* ---------- 转场：靠布局变化转移视觉中心 ----------
+     画面区与内容列各自命名，跳转时浏览器在两种版式之间补间：
+     左右分栏 ↔ 上图下文。入场只有一种：淡入上浮。 */
+  @view-transition{navigation:auto;}
+  ::view-transition-group(stage-art),
+  ::view-transition-group(page-col){
+    animation-duration:.58s; animation-timing-function:cubic-bezier(.4,0,.2,1);
   }
-  ::view-transition-old(root),::view-transition-new(root){
-    animation-duration:.42s; animation-timing-function:var(--ease)}
-  ::view-transition-old(root){animation-name:vt-out}
-  ::view-transition-new(root){animation-name:vt-in}
-  @keyframes vt-out{to{opacity:0;transform:scale(.985)}}
-  @keyframes vt-in{from{opacity:0;transform:scale(1.012)}}
-  .stage{view-transition-name:stage-art}
-  h1{view-transition-name:page-title}
-
-  /* 入场节奏 */
-  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-  /* 窄屏专用：放大落定 / 模糊聚焦 / 左右滑入 / 弹入 */
-  @keyframes m-drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-  @keyframes m-lift{
-    from{opacity:.001;transform:scale(1.045) translateY(10px)}
-    to{opacity:1;transform:none}
-  }
-  @keyframes m-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-  @keyframes m-right{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-  @keyframes m-pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
-  @keyframes m-soft{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:no-preference){
-    .top{animation:rise .4s var(--ease) both}
-    .card>*{animation:rise .5s var(--ease) both}
-    .card>*:nth-child(1){animation-delay:.08s}
-    .card>*:nth-child(2){animation-delay:.13s}
-    .card>*:nth-child(3){animation-delay:.18s}
-    .card>*:nth-child(4){animation-delay:.23s}
-    .card>*:nth-child(5){animation-delay:.28s}
-    .card>*:nth-child(6){animation-delay:.33s}
-    .card>*:nth-child(n+7){animation-delay:.38s}
-    .shout{animation:rise .6s var(--ease) .1s both}
+    :root:not(.no-enter) .top,
+    :root:not(.no-enter) .card>*{animation:fadeUp .5s var(--ease) both}
+    :root:not(.no-enter) .card>*:nth-child(1){animation-delay:.04s}
+    :root:not(.no-enter) .card>*:nth-child(2){animation-delay:.09s}
+    :root:not(.no-enter) .card>*:nth-child(3){animation-delay:.14s}
+    :root:not(.no-enter) .card>*:nth-child(4){animation-delay:.19s}
+    :root:not(.no-enter) .card>*:nth-child(5){animation-delay:.24s}
+    :root:not(.no-enter) .card>*:nth-child(n+6){animation-delay:.29s}
   }
 
   .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
 
   /* 左：画面 */
-  .stage{position:relative;background:#05080B url("/assets/${bg || 'hero-result.jpg'}") center/cover no-repeat;overflow:hidden}
+  .stage{position:relative;background:#05080B url("/assets/${bg || 'hero-result.jpg'}") center/cover no-repeat;overflow:hidden;
+       view-transition-name:stage-art}
   .stage::after{content:"";position:absolute;inset:0;
        background:linear-gradient(0deg,rgba(7,10,14,.9) 0%,rgba(7,10,14,.35) 34%,rgba(7,10,14,.1) 70%),
                   linear-gradient(90deg,rgba(7,10,14,.25) 0%,rgba(7,10,14,0) 55%)}
 
   /* 右：内容列 */
   .col{border-left:1px solid var(--hair);background:var(--panel);
-       padding:0 0 56px;display:flex;flex-direction:column;overflow-x:hidden}
+       padding:0 0 56px;display:flex;flex-direction:column;overflow-x:hidden;
+       view-transition-name:page-col}
   .top{display:flex;align-items:center;justify-content:space-between;gap:16px;
        padding:22px 48px;border-bottom:1px solid var(--hair);position:sticky;top:0;
        background:rgba(11,16,20,.94);backdrop-filter:blur(8px);z-index:3}
@@ -383,6 +367,12 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   .acts a:active{background:#0E141C}
   .acts.tight{margin-top:24px}
 
+  /* 上图下文：失败类页面用。视觉中心从画面转到文字 */
+  .shell.stack{grid-template-columns:minmax(0,1fr);grid-template-rows:46vh auto}
+  .shell.stack .stage{min-height:46vh}
+  .shell.stack .col{border-left:0;border-top:1px solid var(--hair)}
+  .shell.stack .card{max-width:760px}
+
   @media(max-width:900px){
     html{background:var(--ink)}
     .shell{grid-template-columns:1fr}
@@ -395,24 +385,10 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
     /* 模板里有 width:600/640px 的内联宽度，窄屏必须压回自适应，否则标题被裁 */
     .card{width:auto !important;max-width:none !important}
 
-    /* 窄屏入场：顶部落下 → 大标题放大落定 → 内容左右交错 → 尾段化开
-       每次导航都是新文档，动画必然重放（PC 走跨页过渡，这里不受影响） */
-    .stage,h1{view-transition-name:none}
-    .top{animation:m-drop .4s var(--ease) both}
-    .shout{animation:m-lift .56s var(--ease) .06s both}
-    .card>*{animation:m-right .46s var(--ease) both}
-    .card>*:nth-child(1){animation-delay:.06s}
-    .card>*:nth-child(2){animation-delay:.12s}
-    .card>*:nth-child(3){animation-delay:.18s;animation-name:m-left}
-    .card>*:nth-child(4){animation-delay:.24s}
-    .card>*:nth-child(5){animation-delay:.3s;animation-name:m-pop}
-    .card>*:nth-child(n+6){animation-delay:.36s;animation-name:m-soft}
-    .card h1{animation:m-lift .58s var(--ease) .12s both}
-    .shout,.card h1{transform-origin:0 50%}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style></head><body>
-<div class="shell">
+<div class="shell${layout === 'stack' ? ' stack' : ''}">
   <section class="stage"></section>
   <div class="col">
     <header class="top"><span class="brand">神隐の最終兵器</span><span class="top-tag">${title}</span></header>
@@ -420,7 +396,11 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   </div>
 </div>
 <script>
-  // 悬停预取 + 老浏览器淡出兜底（无跨页过渡时）
+  // 有转场时不播入场，避免和布局补间打架；首屏照常播
+  window.addEventListener('pagereveal', function (e) {
+    if (e.viewTransition) document.documentElement.classList.add('no-enter');
+  });
+  // 悬停预取：光标停在链接上，下一页已经在下载
   document.querySelectorAll('a[href^="/"]').forEach(function (a) {
     a.addEventListener('mouseenter', function () {
       if (a.dataset.pf) return;
@@ -429,17 +409,6 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
       l.rel = 'prefetch'; l.href = a.href;
       document.head.appendChild(l);
     });
-  });
-  var wide = window.matchMedia('(min-width: 901px)');
-  var hasVT = !!(window.CSS && CSS.supports && CSS.supports('view-transition-name:none'));
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href]');
-    if (!a || (hasVT && wide.matches) || e.metaKey || e.ctrlKey || a.target === '_blank') return;
-    if (a.origin !== location.origin) return;
-    e.preventDefault();
-    document.documentElement.style.transition = 'opacity .14s ease';
-    document.documentElement.style.opacity = '0';
-    setTimeout(function () { location.href = a.href; }, 130);
   });
 </script>
 </body></html>`;
@@ -545,7 +514,7 @@ const pageOnly = () => shell('404', `
     <h1 style="font-size:26px">404</h1>
     <p class="line" style="font-size:14px;color:#A08A8E">这一关不在这台靶机上。四个关卡是四个独立容器。</p>
     <nav class="acts tight"><a href="/">← 回本关</a></nav>
-  </div>`, '#7F8FA0', 'fail-bg.jpg');
+  </div>`, '#7F8FA0', 'fail-bg.jpg', 'stack');
 
 // 结果页用：横排关卡条
 const tabs = (active) => `<nav class="lvbar">${(SINGLE ? [SINGLE] : [1, 2, 3, 4]).map((i) => {
@@ -602,7 +571,7 @@ function pageWrong(level, q) {
   <p class="curse" style="margin:14px 0 0;font-size:22px">甘愿如此吗，在你的世界恶龙是谁？挥剑，向前！！命运？可笑的风车</p>
   ${quipHtml(q)}
   <p class="note" style="margin-top:24px">查到了 0 行。条件为假，或者账号根本不存在。</p>
-  <nav class="acts tight"><a href="/?lv=${level}">← 返回第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav></div>`, m.accent, 'fail-bg.jpg');
+  <nav class="acts tight"><a href="/?lv=${level}">← 返回第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav></div>`, m.accent, 'fail-bg.jpg', 'stack');
 }
 
 function pageSuccess(level, row, q) {
@@ -776,7 +745,7 @@ const pageSubmit = (ok, lv) => shell('Submit', `
     ${ok ? storyHtml(lv) : ''}
     ${ok ? rewardBlock(lv) : ''}
     <nav class="acts tight"><a href="/?lv=${lv || 1}">← 继续</a></nav>
-  </div>`, ok ? '#34D399' : '#F87171');
+  </div>`, ok ? '#34D399' : '#F87171', 'hero-result.jpg', ok ? '' : 'stack');
 
 /* ------------------------------------------------------------------ *
  * 访问统计：内存聚合 + 追加写 data/visits.log，启动时回放历史
@@ -881,7 +850,7 @@ const pageStats = (key, full) => {
       <h1 style="font-size:26px">404</h1>
       <p class="line" style="font-size:14px;color:#A08A8E">这里没有你要看的东西。</p>
       <nav class="acts tight"><a href="/">← 回首页</a></nav>
-    </div>`, '#7F8FA0', 'fail-bg.jpg');
+    </div>`, '#7F8FA0', 'fail-bg.jpg', 'stack');
   }
 
   const today = DAY_HITS.get(bjDay()) || { hits: 0, ips: new Set() };
@@ -959,7 +928,7 @@ const pageTooMany = () => shell('Too Many', `
     <h1 style="font-size:28px">够了</h1>
     <p class="line" style="font-size:14px;color:#A08A8E">同一个 IP 已经成功提交过 ${SUBMIT_MAX_PER_IP} 次。占榜可以，别把榜占满。</p>
     
-  </div>`, '#F87171', 'fail-bg.jpg');
+  </div>`, '#F87171', 'fail-bg.jpg', 'stack');
 
 /* ------------------------------------------------------------------ *
  * writeup（有人交过该关 flag 才开放）
