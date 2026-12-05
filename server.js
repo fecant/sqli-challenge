@@ -244,8 +244,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
-const shell = (title, body, accent, bg, layout) => `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8">
+const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
+<html lang="zh-CN" data-page="${kind || (layout === 'stack' ? 'fail' : 'page')}"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡 · ${title}</title>
 <link rel="preload" as="image" href="/assets/${bg || 'hero-result.jpg'}" fetchpriority="high">
@@ -396,10 +396,25 @@ const shell = (title, body, accent, bg, layout) => `<!DOCTYPE html>
   </div>
 </div>
 <script>
-  // 有转场时不播入场，避免和布局补间打架；首屏照常播
-  window.addEventListener('pagereveal', function (e) {
-    if (e.viewTransition) document.documentElement.classList.add('no-enter');
-  });
+  // 转场白名单：只有这三组跳转做转场，其余直接换页。
+  //   失败页 → 关卡   失败页 → 提示   成功页 → 关卡
+  // 上一页的类型由 sessionStorage 传过来。
+  (function () {
+    var kind = document.documentElement.getAttribute('data-page') || 'page';
+    var prev = null;
+    try { prev = sessionStorage.getItem('sqli_kind'); } catch (e) {}
+    try { sessionStorage.setItem('sqli_kind', kind); } catch (e) {}
+    var allow = (prev === 'fail' && (kind === 'level' || kind === 'hint'))
+             || (prev === 'success' && kind === 'level');
+    window.addEventListener('pagereveal', function (e) {
+      if (!e.viewTransition) return;          // 浏览器不支持：照常播入场
+      if (!allow) {                            // 不在白名单：跳过转场，播入场
+        e.viewTransition.skipTransition();
+        return;
+      }
+      document.documentElement.classList.add('no-enter');  // 有转场：不播入场
+    });
+  })();
   // 悬停预取：光标停在链接上，下一页已经在下载
   document.querySelectorAll('a[href^="/"]').forEach(function (a) {
     a.addEventListener('mouseenter', function () {
@@ -611,7 +626,7 @@ function pageSuccess(level, row, q) {
     ${quipHtml(q)}
     <hr>
     <nav class="acts tight"><a href="/?lv=${level}">← 第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav>
-  </div>`, m.accent);
+  </div>`, m.accent, null, null, 'success');
 }
 
 // L4：三态同一页面，一个字节都不差
@@ -1193,7 +1208,7 @@ const server = http.createServer((req, res) => {
         ? `<p class="line" style="font-size:14px;margin:10px 0;line-height:1.85"><b style="color:${LEVELS[lv].accent}">#${h.i}</b> ${esc(h.text)}</p>`
         : `<p class="line" style="font-size:13px;margin:10px 0;color:#5D6B7A">#${h.i} 再失败 ${h.need - n} 次解锁</p>`).join('')}
       <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a></nav>
-    </div>`, LEVELS[lv].accent, 'hint-bg.jpg');
+    </div>`, LEVELS[lv].accent, 'hint-bg.jpg', null, 'hint');
     return html(res, body);
   }
 

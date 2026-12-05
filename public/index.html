@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-page="level">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,11 @@
   /* ---------- 转场 ----------
      画面区与操作列各自命名，跳转时浏览器在两种版式之间补间：
      上图下文（失败页）↔ 左图右栏（关卡页）。整页同时交叉淡化。
-     图片本身不做任何运动 —— 换图就是换图，靠版式变化带出"换了一页"的感觉。 */
+     图片本身不做任何运动 —— 换图就是换图，靠版式变化带出"换了一页"的感觉。
+
+     只对三组跳转生效（见脚本里的白名单）：
+       失败页 → 关卡 / 失败页 → 提示 / 成功页 → 关卡
+     其余跳转一律跳过转场，直接换页。 */
   @view-transition{navigation:auto;}
   ::view-transition-old(root),::view-transition-new(root){
     animation-duration:.5s; animation-timing-function:cubic-bezier(.4,0,.2,1);
@@ -44,10 +48,14 @@
     animation-duration:.58s; animation-timing-function:cubic-bezier(.4,0,.2,1);
   }
 
-  /* ---------- 入场：只有文字 ----------
-     淡入上浮，只在首屏；跳转时由整页淡化带过来。 */
+  /* ---------- 入场 ----------
+     画面：失焦合焦（模糊收清），首屏播
+     文字：淡入上浮，首屏播
+     有转场时两者都不播，由整页淡化带过来。 */
+  @keyframes camFocus{from{filter:blur(9px);} to{filter:blur(0);}}
   @keyframes fadeUp{from{opacity:0; transform:translateY(7px);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion:no-preference){
+    :root:not(.no-enter) .art img{animation:camFocus .9s var(--ease) both;}
     :root:not(.no-enter) .rl,
     :root:not(.no-enter) .kicker,
     :root:not(.no-enter) h1,
@@ -331,12 +339,23 @@
   </aside>
 
   <script>
-    // 有转场时（新页由转场接过来）不播入场，避免和运镜打架。
-    // 首屏和没有转场的浏览器照常播。
+    // 转场白名单：只有这三组跳转做转场，其余直接换页。
+    //   失败页 → 关卡   失败页 → 提示   成功页 → 关卡
+    // 上一页的类型由 sessionStorage 传过来。
     (function () {
+      var kind = document.documentElement.getAttribute('data-page') || 'page';
+      var prev = null;
+      try { prev = sessionStorage.getItem('sqli_kind'); } catch (e) {}
+      try { sessionStorage.setItem('sqli_kind', kind); } catch (e) {}
+      var allow = (prev === 'fail' && (kind === 'level' || kind === 'hint'))
+               || (prev === 'success' && kind === 'level');
       window.addEventListener('pagereveal', function (e) {
-        // 有转场：文字由整页淡化带过来，不再单独入场
-        if (e.viewTransition) document.documentElement.classList.add('no-enter');
+        if (!e.viewTransition) return;          // 浏览器不支持：照常播入场
+        if (!allow) {                            // 不在白名单：跳过转场，播入场
+          e.viewTransition.skipTransition();
+          return;
+        }
+        document.documentElement.classList.add('no-enter');  // 有转场：不播入场
       });
     })();
 
