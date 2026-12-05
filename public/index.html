@@ -16,6 +16,8 @@
     --dim:#7A8894;
     --dim-2:#4E5B66;
     --ease:cubic-bezier(.22,.61,.36,1);
+    /* 揭幕延迟：首屏几乎立即；换关时由脚本改成过渡结束之后 */
+    --rv-delay:.08s;
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -30,6 +32,83 @@
   }
   ::selection{background:var(--accent);color:var(--ink);}
   a{color:inherit;}
+
+  /* ---------- 跨页过渡（Chromium 126+，仅宽屏） ----------
+     手机端不启用：跨页过渡会拿新页面首帧做快照盖住整页，
+     把入场动画全吃掉，导致"只有第一次进来看得到动效"。
+     窄屏改为普通导航 + 逐段入场，每换一关都会完整重放。 */
+  @media (min-width:821px){
+    @view-transition{navigation:auto;}
+  }
+  ::view-transition-old(root),::view-transition-new(root){
+    animation-duration:.24s; animation-timing-function:var(--ease);
+  }
+  ::view-transition-old(root){animation-name:vt-out;}
+  ::view-transition-new(root){animation-name:vt-in;}
+  @keyframes vt-out{to{opacity:0; transform:scale(.985);}}
+  @keyframes vt-in{from{opacity:0; transform:scale(1.012);}}
+  /* 图片元素本身不做命名过渡：四关构图不同，交给整页过渡 + 揭幕遮片，
+     避免"一块黑矩形在屏幕上飞行"。标题仍做命名过渡，换关时能看出字号长大。 */
+  h1{view-transition-name:level-title;}
+
+  /* ---------- 入场 ---------- *
+   * 宽屏：画面"揭幕 + 机位拉回 + 扫光"，文字按不同方向依次到位
+   * 窄屏的同位动画在文件后半段的断点里覆盖
+   * ------------------------------------------------------------------ */
+  @keyframes kenburns{from{transform:scale(1.01);} to{transform:scale(1.07);}}
+  @keyframes curtainUp{to{transform:translateY(-101%);}}
+  @keyframes curtainDown{to{transform:translateY(101%);}}
+  @keyframes camIn{from{transform:scale(1.035);} to{transform:none;}}
+  @keyframes cornerIn{from{opacity:0; transform:translate(-7px,-7px);} to{opacity:.5; transform:none;}}
+  @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+  @keyframes dropIn{from{opacity:0; transform:translateY(-12px);} to{opacity:1; transform:none;}}
+  @keyframes barGrow{from{transform:scaleX(0);} to{transform:scaleX(1);}}
+  @keyframes titleIn{
+    from{opacity:.001; transform:translate(30px,12px) scale(.985);}
+    to{opacity:1; transform:none;}
+  }
+  @keyframes focusIn{
+    from{opacity:0; filter:blur(7px); transform:translateY(6px);}
+    to{opacity:1; filter:blur(0); transform:none;}
+  }
+  @keyframes slideLeft{from{opacity:0; transform:translateX(-18px);} to{opacity:1; transform:none;}}
+  @keyframes slideRight{from{opacity:0; transform:translateX(18px);} to{opacity:1; transform:none;}}
+  @keyframes popUp{
+    from{opacity:0; transform:translateY(16px) scale(.98);}
+    to{opacity:1; transform:none;}
+  }
+
+  @media (prefers-reduced-motion:no-preference){
+    /* 关卡栏：逐格落下 */
+    .rl{animation:dropIn .5s var(--ease) both;}
+    .rl:nth-of-type(1){animation-delay:.02s;}
+    .rl:nth-of-type(2){animation-delay:.07s;}
+    .rl:nth-of-type(3){animation-delay:.12s;}
+    .rl:nth-of-type(4){animation-delay:.17s;}
+
+    /* 画面文字：横线扫出 → 标题推入 → 独白聚焦 → 标签行侧入 */
+    .kicker{animation:slideLeft .5s var(--ease) .14s both;}
+    .kicker::before{animation:barGrow .6s var(--ease) .14s both; transform-origin:0 50%;}
+    h1{animation:titleIn .74s var(--ease) .22s both; transform-origin:0 50%;}
+    .lede{animation:focusIn .72s var(--ease) .36s both;}
+    .meta-row{animation:slideRight .6s var(--ease) .48s both;}
+
+    /* 操作列：两栏左右错位 → 按钮弹入 → 脚注化开 */
+    .panel-head{animation:slideRight .5s var(--ease) .2s both;}
+    .field:nth-of-type(1){animation:slideLeft .56s var(--ease) .3s both;}
+    .field:nth-of-type(2){animation:slideRight .56s var(--ease) .38s both;}
+    .submit{animation:popUp .62s cubic-bezier(.2,.9,.24,1.02) .46s both;}
+    .acts{animation:dropIn .56s var(--ease) .58s both;}
+    .foot{animation:focusIn .62s var(--ease) .66s both;}
+
+    /* 画面本体：只在宽屏出现（窄屏隐藏遮片，靠自己的入场） */
+    @media (min-width:821px){
+      .reveal::before{animation:curtainUp .85s cubic-bezier(.72,0,.18,1) var(--rv-delay) both;}
+      .reveal::after{animation:curtainDown .85s cubic-bezier(.72,0,.18,1) var(--rv-delay) both;}
+      .art{animation:camIn 1.7s var(--ease) var(--rv-delay) both;}
+      .corner{animation:cornerIn .8s var(--ease) calc(var(--rv-delay) + .5s) both;}
+    }
+  }
 
   /* ---------- 左侧关卡竖排 ---------- */
   .rail{
@@ -64,6 +143,10 @@
     content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
     background:var(--accent);
   }
+  @media (prefers-reduced-motion:no-preference){
+    .rl.on::before{animation:bar-in .4s var(--ease) both;}
+    @keyframes bar-in{from{transform:scaleY(.2); opacity:.2;} to{transform:scaleY(1); opacity:1;}}
+  }
   .rail-foot{
     margin-top:auto; padding:14px 0; text-align:center;
     font-family:ui-monospace,Menlo,Consolas,monospace;
@@ -88,15 +171,27 @@
   }
   .art img{
     display:block; width:100%; height:100%; object-fit:cover;
+    will-change:transform;
   }
-  /* 页面切换不做任何过渡：换关 / 跳转直接出新页面，不淡入淡出、不缩放、不揭幕 */
-  /* 取景角标：静态装饰，不做出现动画 */
+  /* 揭幕遮片：盖住画面，从下往上卷起 */
+  .reveal{
+    position:absolute; inset:0; z-index:1; pointer-events:none;
+  }
+  .reveal::before,.reveal::after{
+    content:""; position:absolute; left:0; right:0; height:51%;
+    background:#05080B;
+  }
+  .reveal::before{top:0;}
+  .reveal::after{bottom:0;}
+  /* 取景角标：一个 L 形短线，点一下"这是一张画" */
   .corner{
     position:absolute; left:26px; top:26px; width:26px; height:26px; z-index:2;
-    pointer-events:none; opacity:.5;
+    pointer-events:none; opacity:0;
     border-left:1px solid var(--accent);
     border-top:1px solid var(--accent);
   }
+  /* 图解码完成后再起运镜，避免首屏掉帧 */
+  .art img.ready{animation:kenburns 28s var(--ease) both;}
   .stage::after{
     content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
     background:
@@ -190,8 +285,12 @@
     font-family:inherit; font-size:14px; font-weight:800; letter-spacing:.3em;
     transition:transform .2s var(--ease), box-shadow .3s var(--ease), filter .2s var(--ease);
   }
-  .submit:hover{filter:brightness(1.06);}
-  .submit:active{filter:brightness(.94);}
+  .submit:hover{
+    filter:brightness(1.06);
+    transform:translateY(-2px);
+    box-shadow:0 14px 34px -16px var(--accent);
+  }
+  .submit:active{transform:translateY(0); filter:brightness(.95); box-shadow:none;}
 
   .acts{
     display:grid; grid-template-columns:repeat(2,1fr); gap:1px;
@@ -221,6 +320,26 @@
   }
   .foot em{display:block; font-style:normal; color:#9AA8B5; margin-bottom:6px;}
 
+  /* 不支持跨页过渡的浏览器：点击后先淡出再跳 */
+  html.leaving .stage-body,
+  html.leaving .panel,
+  html.leaving .rail{opacity:0; transform:translateY(-6px); transition:opacity .14s ease, transform .14s ease;}
+
+  /* ---------- 移动端入场：四种不同的"出现"方式 ----------
+     wipe 横向揭开 / lift 遮罩上举 / focus 模糊聚焦 / slide 侧向滑入
+     元素多、屏幕小，节奏靠 40–80ms 的阶梯拉开，别一坨同时冒出来 */
+  @keyframes m-drop{from{opacity:0; transform:translateY(-10px);} to{opacity:1; transform:none;}}
+  @keyframes m-wipe{from{opacity:.001; transform:translateX(-8px);} to{opacity:1; transform:none;}}
+  @keyframes m-bar{from{transform:scaleX(0);} to{transform:scaleX(1);}}
+  @keyframes m-lift{
+    from{opacity:.001; transform:scale(1.055) translateY(10px);}
+    to{opacity:1; transform:none;}
+  }
+  @keyframes m-focus{from{opacity:0; filter:blur(8px); transform:translateY(8px);} to{opacity:1; filter:blur(0); transform:none;}}
+  @keyframes m-left{from{opacity:0; transform:translateX(-16px);} to{opacity:1; transform:none;}}
+  @keyframes m-right{from{opacity:0; transform:translateX(16px);} to{opacity:1; transform:none;}}
+  @keyframes m-pop{from{opacity:0; transform:translateY(18px) scale(.96);} to{opacity:1; transform:none;}}
+  @keyframes m-soft{from{opacity:0; filter:blur(4px);} to{opacity:1; filter:blur(0);}}
 
   /* ---------- 窄屏 ---------- */
   @media (max-width:1080px){
@@ -243,10 +362,39 @@
     .lede{font-size:14px;}
     .panel{border-left:0; border-top:1px solid var(--hair); padding:34px 22px 30px;}
 
-    .corner{display:none;}
+    /* 窄屏不做命名过渡；遮片/扫光/角标也只在宽屏用，窄屏走自己的入场 */
+    .art, h1{view-transition-name:none;}
+    .reveal, .corner{display:none;}
 
+    /* 顶部关卡条：依次落下 */
+    .rl{animation:m-drop .4s var(--ease) both;}
+    .rl:nth-of-type(1){animation-delay:0s;}
+    .rl:nth-of-type(2){animation-delay:.03s;}
+    .rl:nth-of-type(3){animation-delay:.06s;}
+    .rl:nth-of-type(4){animation-delay:.09s;}
+
+    /* 画面：横线扫出 → 放大落定 → 模糊聚焦 → 侧向滑入 */
+    .kicker{animation:m-wipe .44s var(--ease) .1s both;}
+    .kicker::before{transform-origin:0 50%; animation:m-bar .5s var(--ease) .1s both;}
+    h1{animation:m-lift .6s var(--ease) .2s both; transform-origin:0 50%;}
+    .lede{animation:m-focus .68s var(--ease) .34s both;}
+    .meta-row{animation:m-right .5s var(--ease) .46s both;}
+
+    /* 操作列：左右交错，按钮弹入，脚注最后轻轻化开 */
+    .panel-head{animation:m-right .42s var(--ease) .22s both;}
+    .field:nth-of-type(1){animation:m-left .46s var(--ease) .28s both;}
+    .field:nth-of-type(2){animation:m-right .46s var(--ease) .34s both;}
+    .submit{animation:m-pop .52s cubic-bezier(.2,.9,.22,1.04) .44s both;}
+    .acts{animation:m-drop .46s var(--ease) .52s both;}
+    .foot{animation:m-soft .52s var(--ease) .6s both;}
   }
-  @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+  @media (prefers-reduced-motion:reduce){
+    /* 系统关了动效：遮片不能留，否则整块盖住画面 */
+    .reveal{display:none;}
+    .corner{opacity:.5;}
+    *{animation:none !important; transition:none !important;}
+    .art{transform:none !important;}
+  }
 </style>
 </head>
 <body>
@@ -254,6 +402,7 @@
 
   <section class="stage">
     <div class="art"><img src="assets/hero-login.jpg?v=20261202" alt="" fetchpriority="high" decoding="async"></div>
+    <div class="reveal" aria-hidden="true"></div>
     <div class="corner" aria-hidden="true"></div>
     <div class="stage-body">
       <p class="kicker">神隐の最終兵器 · <!--DIFF--></p>
@@ -300,6 +449,28 @@
   </aside>
 
   <script>
+    // 换关时等跨页过渡结束再揭幕，首屏几乎立即。
+    // 这样"揭幕"不会在过渡快照底下偷偷播完，每次换关都看得见。
+    (function () {
+      if (!('onpagereveal' in window)) return;
+      window.addEventListener('pagereveal', function (e) {
+        document.documentElement.style.setProperty('--rv-delay', e.viewTransition ? '.26s' : '.06s');
+      });
+    })();
+
+    // 背景图解码完成后再启动运镜：首屏不再因为抢解码而掉帧
+    (function () {
+      var img = document.querySelector('.art img');
+      if (!img) return;
+      var kick = function () { img.classList.add('ready'); };
+      var afterDecode = function () {
+        if (img.decode) img.decode().then(kick, kick);
+        else kick();
+      };
+      if (img.complete && img.naturalWidth) afterDecode();
+      else img.addEventListener('load', afterDecode, { once: true });
+    })();
+
     // 传输层：异或 + base64，带 v2: 标记。
     // 网关会先解 base64 再匹配关键词，所以光 base64 不够；异或之后它解出来是乱码。
     var TX_KEY = 'shen7yin';
@@ -329,6 +500,18 @@
       });
     });
 
+    // 老浏览器没有跨页过渡：先淡出 130ms 再走，避免硬切。
+    // 窄屏也走这条路（那里没启用跨页过渡），点击能立刻有反馈。
+    var wide = window.matchMedia('(min-width: 821px)');
+    var hasVT = !!(window.CSS && CSS.supports && CSS.supports('view-transition-name:none'));
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || (hasVT && wide.matches) || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+      if (a.origin !== location.origin) return;
+      e.preventDefault();
+      document.documentElement.classList.add('leaving');
+      setTimeout(function () { location.href = a.href; }, 130);
+    });
   </script>
 </body>
 </html>

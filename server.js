@@ -264,6 +264,44 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
   ::selection{background:var(--accent);color:var(--ink)}
   a{color:inherit}
 
+  /* 跨页过渡：换关不再硬切。窄屏不启用，避免快照盖掉入场动画 */
+  @media(min-width:901px){
+    @view-transition{navigation:auto}
+  }
+  ::view-transition-old(root),::view-transition-new(root){
+    animation-duration:.42s; animation-timing-function:var(--ease)}
+  ::view-transition-old(root){animation-name:vt-out}
+  ::view-transition-new(root){animation-name:vt-in}
+  @keyframes vt-out{to{opacity:0;transform:scale(.985)}}
+  @keyframes vt-in{from{opacity:0;transform:scale(1.012)}}
+  .stage{view-transition-name:stage-art}
+  h1{view-transition-name:page-title}
+
+  /* 入场节奏 */
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  /* 窄屏专用：放大落定 / 模糊聚焦 / 左右滑入 / 弹入 */
+  @keyframes m-drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+  @keyframes m-lift{
+    from{opacity:.001;transform:scale(1.045) translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+  @keyframes m-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+  @keyframes m-right{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  @keyframes m-pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes m-soft{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+  @media (prefers-reduced-motion:no-preference){
+    .top{animation:rise .4s var(--ease) both}
+    .card>*{animation:rise .5s var(--ease) both}
+    .card>*:nth-child(1){animation-delay:.08s}
+    .card>*:nth-child(2){animation-delay:.13s}
+    .card>*:nth-child(3){animation-delay:.18s}
+    .card>*:nth-child(4){animation-delay:.23s}
+    .card>*:nth-child(5){animation-delay:.28s}
+    .card>*:nth-child(6){animation-delay:.33s}
+    .card>*:nth-child(n+7){animation-delay:.38s}
+    .shout{animation:rise .6s var(--ease) .1s both}
+  }
+
   .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
 
   /* 左：画面 */
@@ -357,8 +395,22 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
     /* 模板里有 width:600/640px 的内联宽度，窄屏必须压回自适应，否则标题被裁 */
     .card{width:auto !important;max-width:none !important}
 
+    /* 窄屏入场：顶部落下 → 大标题放大落定 → 内容左右交错 → 尾段化开
+       每次导航都是新文档，动画必然重放（PC 走跨页过渡，这里不受影响） */
+    .stage,h1{view-transition-name:none}
+    .top{animation:m-drop .4s var(--ease) both}
+    .shout{animation:m-lift .56s var(--ease) .06s both}
+    .card>*{animation:m-right .46s var(--ease) both}
+    .card>*:nth-child(1){animation-delay:.06s}
+    .card>*:nth-child(2){animation-delay:.12s}
+    .card>*:nth-child(3){animation-delay:.18s;animation-name:m-left}
+    .card>*:nth-child(4){animation-delay:.24s}
+    .card>*:nth-child(5){animation-delay:.3s;animation-name:m-pop}
+    .card>*:nth-child(n+6){animation-delay:.36s;animation-name:m-soft}
+    .card h1{animation:m-lift .58s var(--ease) .12s both}
+    .shout,.card h1{transform-origin:0 50%}
   }
-  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style></head><body>
 <div class="shell">
   <section class="stage"></section>
@@ -377,6 +429,17 @@ const shell = (title, body, accent, bg) => `<!DOCTYPE html>
       l.rel = 'prefetch'; l.href = a.href;
       document.head.appendChild(l);
     });
+  });
+  var wide = window.matchMedia('(min-width: 901px)');
+  var hasVT = !!(window.CSS && CSS.supports && CSS.supports('view-transition-name:none'));
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || (hasVT && wide.matches) || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+    if (a.origin !== location.origin) return;
+    e.preventDefault();
+    document.documentElement.style.transition = 'opacity .14s ease';
+    document.documentElement.style.opacity = '0';
+    setTimeout(function () { location.href = a.href; }, 130);
   });
 </script>
 </body></html>`;
