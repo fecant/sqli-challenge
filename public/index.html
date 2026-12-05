@@ -1,20 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-lv="<!--LV-->">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡</title>
 <link rel="preload" as="image" href="assets/hero-login.jpg?v=20261202" fetchpriority="high">
-<script>
-  // 记住上一关的机位，下一页的镜头从那里移过来。
-  // 放在 head 里同步执行：CSS 解析时 data-from 已经就位，动画起点才不会错。
-  (function () {
-    var lv = document.documentElement.getAttribute('data-lv') || '1';
-    var prev = null;
-    try { prev = sessionStorage.getItem('sqli_lv'); } catch (e) {}
-    if (prev && prev !== lv) document.documentElement.setAttribute('data-from', prev);
-    try { sessionStorage.setItem('sqli_lv', lv); } catch (e) {}
-  })();
 </script>
 <style>
   :root{
@@ -42,22 +32,20 @@
   ::selection{background:var(--accent);color:var(--ink);}
 
   /* ---------- 转场 ----------
-     整页交叉淡化；镜头移动交给 .art 自己的动画（它被舞台裁切，
-     一旦交给浏览器做命名过渡，快照会按裁切后的区域捕获，插值会错位露黑边）。
-     文字只在首屏淡入，换关时由整页淡化带过来。 */
+     画面区与操作列各自命名，跳转时浏览器在两种版式之间补间：
+     上图下文（失败页）↔ 左图右栏（关卡页）。整页同时交叉淡化。
+     图片本身不做任何运动 —— 换图就是换图，靠版式变化带出"换了一页"的感觉。 */
   @view-transition{navigation:auto;}
   ::view-transition-old(root),::view-transition-new(root){
     animation-duration:.5s; animation-timing-function:cubic-bezier(.4,0,.2,1);
   }
-
-  /* ---------- 入场：克制 ----------
-     画面：失焦合焦（首屏）／ 镜头从上一关机位移过来（换关）
-     文字：淡入上浮，只在首屏 */
-  @keyframes camMove{
-    from{transform:translate(calc(var(--fx0,50%) * -1), calc(var(--fy0,50%) * -1)) scale(var(--s0,1));}
-    to{transform:translate(calc(var(--fx,50%) * -1), calc(var(--fy,50%) * -1)) scale(var(--s,1));}
+  ::view-transition-group(stage-art),
+  ::view-transition-group(page-col){
+    animation-duration:.58s; animation-timing-function:cubic-bezier(.4,0,.2,1);
   }
-  @keyframes camFocus{from{filter:blur(9px);} to{filter:blur(0);}}
+
+  /* ---------- 入场：只有文字 ----------
+     淡入上浮，只在首屏；跳转时由整页淡化带过来。 */
   @keyframes fadeUp{from{opacity:0; transform:translateY(7px);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion:no-preference){
     :root:not(.no-enter) .rl,
@@ -130,37 +118,15 @@
   /* ---------- 中间画面 ---------- */
   .stage{
     position:relative;
+    view-transition-name:stage-art;
     min-height:100vh;
     display:flex; flex-direction:column; justify-content:flex-end;
     padding:56px 56px 52px;
     overflow:hidden;
     background:#05080B;
   }
-  /* 画面层：放整张原图，自身不裁切（裁切交给 .stage）。
-     焦点 (--fx, --fy) 对准舞台正中，再按 --s 缩放。
-     --fx0/--fy0/--s0 是起点：换关时是上一关机位，首屏时是稍远的同焦点。 */
-  .art{
-    position:absolute; left:50%; top:50%; z-index:0;
-    height:100%; aspect-ratio:2400/1080;
-    --fx0:var(--fx,50%); --fy0:var(--fy,50%); --s0:calc(var(--s,1) * .9);
-    transform-origin:var(--fx,50%) var(--fy,50%);
-    transform:translate(calc(var(--fx,50%) * -1), calc(var(--fy,50%) * -1)) scale(var(--s,1));
-  }
-  .art img{display:block; width:100%; height:100%;}
-  /* 四关机位：焦点从整张脸 → 左眼 → 右眼 → 耳侧，视觉中心逐步偏移 */
-  :root[data-lv="1"] .art{--fx:50%; --fy:50%; --s:1;}
-  :root[data-lv="2"] .art{--fx:31%; --fy:58%; --s:1.25;}
-  :root[data-lv="3"] .art{--fx:55%; --fy:49%; --s:1.12;}
-  :root[data-lv="4"] .art{--fx:68%; --fy:42%; --s:1.24;}
-  /* 上一关机位：镜头从这里出发 */
-  :root[data-from="1"] .art{--fx0:50%; --fy0:50%; --s0:1;}
-  :root[data-from="2"] .art{--fx0:31%; --fy0:58%; --s0:1.25;}
-  :root[data-from="3"] .art{--fx0:55%; --fy0:49%; --s0:1.12;}
-  :root[data-from="4"] .art{--fx0:68%; --fy0:42%; --s0:1.24;}
-  @media (prefers-reduced-motion:no-preference){
-    .art{animation:camMove 1.1s cubic-bezier(.4,0,.2,1) var(--cam-delay,0s) both;}
-    :root:not([data-from]) .art img{animation:camFocus .9s var(--ease) var(--cam-delay,0s) both;}
-  }
+  .art{position:absolute; inset:0; z-index:0;}
+  .art img{display:block; width:100%; height:100%; object-fit:cover;}
   /* 压暗层：独立元素，才能在转场里保持不动（伪元素没法命名） */
   .veil{
     position:absolute; inset:0; z-index:1; pointer-events:none;
@@ -207,6 +173,7 @@
     background:var(--panel);
     display:flex; flex-direction:column;
     padding:64px 44px 44px;
+    view-transition-name:page-col;
   }
   .panel-head{
     display:flex; align-items:baseline; justify-content:space-between;
@@ -368,11 +335,8 @@
     // 首屏和没有转场的浏览器照常播。
     (function () {
       window.addEventListener('pagereveal', function (e) {
-        if (!e.viewTransition) return;
-        // 有转场：文字由整页淡化带过来，不再单独入场；
-        // 镜头等淡化快结束再动，避免和快照打架
-        document.documentElement.classList.add('no-enter');
-        document.documentElement.style.setProperty('--cam-delay', '.38s');
+        // 有转场：文字由整页淡化带过来，不再单独入场
+        if (e.viewTransition) document.documentElement.classList.add('no-enter');
       });
     })();
 
