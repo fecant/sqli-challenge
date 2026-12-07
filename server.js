@@ -244,11 +244,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
-const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
+const shell = (title, body, accent, bg, layout, kind, stageHtml) => `<!DOCTYPE html>
 <html lang="zh-CN" data-page="${kind || (layout === 'stack' ? 'fail' : 'page')}"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神隐の最終兵器SQL城堡 · ${title}</title>
 <link rel="preload" as="image" href="/assets/${bg || 'hero-result.jpg'}" fetchpriority="high">
+<link rel="prefetch" as="image" href="/assets/hero-login.jpg?v=20261202">
 <style>
   :root{
     --accent:${accent || '#22D3EE'};
@@ -257,6 +258,8 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
     --ease:cubic-bezier(.22,.61,.36,1);
   }
   *{box-sizing:border-box}
+  html{overflow-x:hidden}
+  html{scrollbar-gutter:stable}
   html,body{height:100%}
   body{margin:0;background:var(--ink);color:var(--fg);
        font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
@@ -265,14 +268,28 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
   a{color:inherit}
 
   /* ---------- 转场：靠布局变化转移视觉中心 ----------
-     画面区与内容列各自命名，跳转时浏览器在两种版式之间补间：
-     左右分栏 ↔ 上图下文。入场只有一种：淡入上浮。 */
-  @view-transition{navigation:auto;}
+     画面区与内容列都保留完整布局补间：左右分栏 ↔ 上图下文。
+     旧快照不再参与交叉淡化，只让新页面快照从旧几何补间到新几何：
+     同一时刻每个区域只合成一层，保留版式变化，同时去掉新旧重影。
+     入场只有一种：淡入上浮。 */
+  @view-transition{navigation:none;}
+  ::view-transition-old(root){display:none;opacity:0;visibility:hidden}
+  ::view-transition-new(root){animation:none}
   ::view-transition-group(stage-art),
   ::view-transition-group(page-col){
-    animation-duration:.58s; animation-timing-function:cubic-bezier(.4,0,.2,1);
+    animation-duration:.4s; animation-timing-function:cubic-bezier(.4,0,.2,1);
+  }
+  ::view-transition-old(stage-art),::view-transition-old(page-col){
+    display:none;opacity:0;visibility:hidden;
+  }
+  ::view-transition-new(stage-art),::view-transition-new(page-col){
+    object-fit:cover;animation:none;
   }
   @keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  /* FLIP 期间别让位移把横向滚动条顶出来 */
+
+  
+  
   @media (prefers-reduced-motion:no-preference){
     :root:not(.no-enter) .top,
     :root:not(.no-enter) .card>*{animation:fadeUp .5s var(--ease) both}
@@ -284,11 +301,11 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
     :root:not(.no-enter) .card>*:nth-child(n+6){animation-delay:.29s}
   }
 
-  .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:100vh}
+  .shell{display:grid;grid-template-columns:minmax(0,1fr) 620px;min-height:calc(100vh + 48px)}
 
   /* 左：画面 */
   .stage{position:relative;background:#05080B url("/assets/${bg || 'hero-result.jpg'}") center/cover no-repeat;overflow:hidden;
-       view-transition-name:stage-art}
+       contain:paint;view-transition-name:stage-art}
   .stage::after{content:"";position:absolute;inset:0;
        background:linear-gradient(0deg,rgba(7,10,14,.9) 0%,rgba(7,10,14,.35) 34%,rgba(7,10,14,.1) 70%),
                   linear-gradient(90deg,rgba(7,10,14,.25) 0%,rgba(7,10,14,0) 55%)}
@@ -296,10 +313,10 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
   /* 右：内容列 */
   .col{border-left:1px solid var(--hair);background:var(--panel);
        padding:0 0 56px;display:flex;flex-direction:column;overflow-x:hidden;
-       view-transition-name:page-col}
+       contain:paint;view-transition-name:page-col}
   .top{display:flex;align-items:center;justify-content:space-between;gap:16px;
        padding:22px 48px;border-bottom:1px solid var(--hair);position:sticky;top:0;
-       background:rgba(11,16,20,.94);backdrop-filter:blur(8px);z-index:3}
+       background:rgba(11,16,20,.98);z-index:3}
   .brand{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;
        letter-spacing:.24em;color:var(--dim-2)}
   .top-tag{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;
@@ -324,8 +341,10 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
   .reward{display:block;width:100%;max-height:260px;object-fit:cover;object-position:center;
        border-radius:0;margin:22px 0 0;border:1px solid var(--hair)}
   .hintgirl{display:block;width:100%;border-radius:0;margin:0 0 24px;border:1px solid var(--hair)}
-  .shout{position:fixed;left:56px;top:96px;z-index:2;
-       width:min(560px,calc(100vw - 740px));
+  /* 大字压在画面区里（absolute），不能再用 fixed：.col 上的 contain:paint
+     会把 fixed 的包含块改成 .col，字就会跑到右侧横排关卡条上。 */
+  .shout{position:absolute;left:56px;top:96px;z-index:2;
+       width:min(560px,calc(100% - 112px));
        font-size:46px;font-weight:900;line-height:1.14;color:#FFFFFF;
        letter-spacing:-.03em;text-shadow:0 6px 34px rgba(0,0,0,.9)}
   .flagbox{margin:24px 0 0;padding:16px 18px;border-radius:0;
@@ -379,8 +398,8 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
     .stage{min-height:34vh}
     .col{border-left:0;border-top:1px solid var(--hair)}
     .top,.card{padding-left:22px;padding-right:22px}
-    .shout{position:static;width:auto !important;font-size:28px !important;
-           margin:0 0 18px;padding:0 22px}
+    .shout{position:absolute;left:22px;top:22px;width:auto !important;font-size:24px !important;
+           margin:0;padding:0}
     h1{font-size:28px}
     /* 模板里有 width:600/640px 的内联宽度，窄屏必须压回自适应，否则标题被裁 */
     .card{width:auto !important;max-width:none !important}
@@ -389,32 +408,81 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
   @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style></head><body>
 <div class="shell${layout === 'stack' ? ' stack' : ''}">
-  <section class="stage"></section>
-  <div class="col">
+  <section class="stage" data-flip="stage">${stageHtml || ''}</section>
+  <div class="col" data-flip="col">
     <header class="top"><span class="brand">神隐の最終兵器</span><span class="top-tag">${title}</span></header>
     ${body}
   </div>
 </div>
 <script>
-  // 转场白名单：只有这三组跳转做转场，其余直接换页。
-  //   失败页 → 关卡   失败页 → 提示   成功页 → 关卡
-  // 上一页的类型由 sessionStorage 传过来。
+    // 转场：真 DOM 补间（FLIP），不拍整页快照、也不做整页淡入淡出。
+  //   出站：点白名单链接时记下画面区 / 内容列的矩形（真实像素）。
+  //   进站：首绘前按旧几何摆好，再用 WAAPI 动到最终位置，只动 transform/opacity。
+  //   画面区等比推镜（1.10 → 1，锚点朝旧画面区中心）；内容列从右侧边缘推进来。
+  //   内容列不横穿照片 —— 上一版那样滑过去，硬边切在图上就是那条接缝。
+  // 白名单：失败页 → 关卡 / 提示；成功页 → 关卡。其余直接换页。
   (function () {
-    var kind = document.documentElement.getAttribute('data-page') || 'page';
-    var prev = null;
+    var d = document.documentElement;
+    var kind = d.getAttribute('data-page') || 'page';
+    var prev = null, geom = null;
     try { prev = sessionStorage.getItem('sqli_kind'); } catch (e) {}
+    try { geom = JSON.parse(sessionStorage.getItem('sqli_geom') || 'null'); } catch (e) {}
     try { sessionStorage.setItem('sqli_kind', kind); } catch (e) {}
+
     var allow = (prev === 'fail' && (kind === 'level' || kind === 'hint'))
              || (prev === 'success' && kind === 'level');
-    window.addEventListener('pagereveal', function (e) {
-      if (!e.viewTransition) return;          // 浏览器不支持：照常播入场
-      if (!allow) {                            // 不在白名单：跳过转场，播入场
-        e.viewTransition.skipTransition();
-        return;
-      }
-      document.documentElement.classList.add('no-enter');  // 有转场：不播入场
-    });
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var canAnim = !!(window.Element && Element.prototype.animate) && !reduce;
+    var DUR = 430, EASE = 'cubic-bezier(.4,0,.2,1)';
+
+    function rect(el) {
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+    }
+
+    document.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="/"]') : null;
+      if (!a || a.target) return;
+      var href = a.getAttribute('href') || '';
+      var toLevel = href === '/' || /^\\/\\?lv=/.test(href);
+      var toHint = /^\\/hint\\?/.test(href);
+      if (!((kind === 'fail' && (toLevel || toHint)) || (kind === 'success' && toLevel))) return;
+      try {
+        sessionStorage.setItem('sqli_geom', JSON.stringify({
+          w: window.innerWidth,
+          stage: rect(document.querySelector('[data-flip="stage"]')),
+          col: rect(document.querySelector('[data-flip="col"]'))
+        }));
+      } catch (e) {}
+    }, true);
+
+    if (!allow || !canAnim) return;
+
+  d.classList.add('no-enter', 'no-focus');
+
+  var stage = document.querySelector('[data-flip="stage"]');
+  var col = document.querySelector('[data-flip="col"]');
+
+  // 两块做同一件事：等比缩放回位。同时长、同缓动、同一帧起止，所以同时到位。
+  if (stage) {
+    stage.style.transformOrigin = '0% 50%';
+    stage.animate(
+      [{ transform: 'scale(1.06)' }, { transform: 'none' }],
+      { duration: DUR, easing: EASE, fill: 'both' }
+    ).onfinish = function () { stage.style.transform = ''; stage.style.transformOrigin = ''; };
+  }
+
+  if (col) {
+    col.style.transformOrigin = '0% 50%';
+    col.animate(
+      [{ transform: 'scale(1.06)' }, { transform: 'none' }],
+      { duration: DUR, easing: EASE, fill: 'both' }
+    ).onfinish = function () { col.style.transform = ''; col.style.transformOrigin = ''; };
+  }
   })();
+
   // 悬停预取：光标停在链接上，下一页已经在下载
   document.querySelectorAll('a[href^="/"]').forEach(function (a) {
     a.addEventListener('mouseenter', function () {
@@ -425,6 +493,17 @@ const shell = (title, body, accent, bg, layout, kind) => `<!DOCTYPE html>
       document.head.appendChild(l);
     });
   });
+  // 提前解码目标页底图：跳转时不再把 JPEG 解码塞进首帧。
+  (function () {
+    function warm() {
+      var im = new Image();
+      im.decoding = 'async';
+      im.src = '/assets/hero-login.jpg?v=20261202';
+      if (im.decode) im.decode().catch(function () {});
+    }
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 1200 });
+    else setTimeout(warm, 700);
+  })();
 </script>
 </body></html>`;
 
@@ -614,7 +693,6 @@ function pageSuccess(level, row, q) {
     <p class="note" style="margin:0">你知道的只有一件事：这次命中了。</p>`;
 
   return shell('Login Success', `
-  <div class="shout">哒哒哒，<br>好想玩原神，云原神！</div>
   <div class="card">${tabs(level)}
     <span class="pill">HTTP 200 · LOGIN SUCCESS</span>
     <h1>Login Success!</h1>
@@ -626,7 +704,7 @@ function pageSuccess(level, row, q) {
     ${quipHtml(q)}
     <hr>
     <nav class="acts tight"><a href="/?lv=${level}">← 第 ${level} 关</a><a href="/hint?lv=${level}">提示</a></nav>
-  </div>`, m.accent, null, null, 'success');
+  </div>`, m.accent, null, null, 'success', '<div class="shout">哒哒哒，<br>好想玩原神，云原神！</div>');
 }
 
 // L4：三态同一页面，一个字节都不差
@@ -1198,7 +1276,6 @@ const server = http.createServer((req, res) => {
     const list = HINTS[lv] || [];
     const out = list.map((t, i) => ({ i: i + 1, need: lv <= 2 ? 0 : 8 * (i + 1), text: hintUnlocked(lv, i, ip) ? t : null }));
     const body = shell('Hint', `
-    <div class="shout" style="font-size:38px;width:600px">就到此为止了吗，<br>你不是解的很快吗，<br>解起来！！</div>
     <div class="card" style="width:600px">
       <img class="hintgirl" src="/assets/hint-girl.jpg" alt="" decoding="async">
       <span class="pill">HINT · L${lv}</span>
@@ -1208,7 +1285,8 @@ const server = http.createServer((req, res) => {
         ? `<p class="line" style="font-size:14px;margin:10px 0;line-height:1.85"><b style="color:${LEVELS[lv].accent}">#${h.i}</b> ${esc(h.text)}</p>`
         : `<p class="line" style="font-size:13px;margin:10px 0;color:#5D6B7A">#${h.i} 再失败 ${h.need - n} 次解锁</p>`).join('')}
       <nav class="acts tight"><a href="/?lv=${lv}">← 继续</a></nav>
-    </div>`, LEVELS[lv].accent, 'hint-bg.jpg', null, 'hint');
+    </div>`, LEVELS[lv].accent, 'hint-bg.jpg', null, 'hint',
+      '<div class="shout" style="font-size:38px;width:600px">就到此为止了吗，<br>你不是解的很快吗，<br>解起来！！</div>');
     return html(res, body);
   }
 
